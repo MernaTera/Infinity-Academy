@@ -63,7 +63,7 @@ class UpdateLeadRequest extends FormRequest
     public function messages(): array
     {
         return [
-            'full_name.regex' => 'Please enter the full 4-part name (e.g. first, father, grandfather, and family name).',
+            'full_name.regex' => 'Please enter the full 3-part name (e.g. first, father, grandfather, and family name).',
         ];
     }
 }
