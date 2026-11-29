@@ -92,7 +92,7 @@
         padding:3mm 4mm;
         font-family:'Courier New', monospace;
         color:#000;
-        font-size:11px;
+        font-size:14px;
         font-weight:bold;
         line-height:1.45;
         -webkit-font-smoothing:none;
@@ -102,8 +102,8 @@
     .right  { text-align:right; }
     .bold   { font-weight:bold; }
     .big    { font-size:15px; font-weight:bold; letter-spacing:1px; }
-    .sm     { font-size:10px; }
-    .xs     { font-size:9px; }
+    .sm     { font-size:14px; }
+    .xs     { font-size:12px; }
     .muted  { color:#000; }
 
     .logo { max-width:42mm; max-height:16mm; display:block; margin:0 auto 2mm; }
@@ -115,20 +115,20 @@
     .row .k { color:#000; white-space:nowrap; }
     .row .v { text-align:right; font-weight:bold; word-break:break-word; }
 
-    .sec-title { font-weight:bold; font-size:10px; letter-spacing:1px; margin:1mm 0 1.2mm; }
+    .sec-title { font-weight:bold; font-size:14px; letter-spacing:1px; margin:1mm 0 1.2mm; }
 
     .li { display:flex; justify-content:space-between; gap:8px; margin:0.6mm 0; }
     .li .n { flex:1; }
     .li .a { font-weight:bold; white-space:nowrap; }
-    .li .sub { font-size:9px; color:#000; }
+    .li .sub { font-size:12px; color:#000; }
 
-    .total-row { display:flex; justify-content:space-between; font-weight:bold; font-size:13px; margin:1mm 0; }
+    .total-row { display:flex; justify-content:space-between; font-weight:bold; font-size:14px; margin:1mm 0; }
 
-    .inst { display:flex; justify-content:space-between; gap:6px; font-size:10px; margin:0.5mm 0; }
+    .inst { display:flex; justify-content:space-between; gap:6px; font-size:14px; margin:0.5mm 0; }
 
-    .footer { text-align:center; font-size:10px; margin-top:2mm; }
+    .footer { text-align:center; font-size:14px; margin-top:2mm; }
 
-    .terms { margin-top:3mm; padding-top:2.5mm; border-top:1px dashed #000; font-size:9px; line-height:1.5; }
+    .terms { margin-top:3mm; padding-top:2.5mm; border-top:1px dashed #000; font-size:14px; line-height:1.5; }
     .terms li { margin:1mm 0 1mm 4mm; }
 
     .print-toolbar {
@@ -267,10 +267,10 @@
 <div class="terms">
     <div class="center bold" style="margin-bottom:2mm;">TERMS & CONDITIONS</div>
     <ul style="list-style:disc;">
-        <li>Please keep your payment receipt for future reference.</li>
-        <li>Refund requests are accepted only within three (3) days from the booking date.</li>
-        <li>In the event of a refund, an administrative fee equal to 10% of the total paid amount will be deducted.</li>
-        <li>No refunds will be granted for bookings made under promotional offers or discounted rates.</li>
+        <li>يرجى الاحتفاظ بإيصال الدفع للرجوع إليه عند الحاجة مستقبلاً.</li>
+        <li>تُقبل طلبات استرداد المبلغ خلال ثلاثة (3) أيام فقط من تاريخ الحجز.</li>
+        <li>في حالة استرداد المبلغ، يتم خصم رسوم إدارية بنسبة 10% من إجمالي المبلغ المدفوع.</li>
+        <li>لا يُسمح باسترداد المبالغ الخاصة بالحجوزات التي تمت بموجب العروض الترويجية أو الأسعار المخفضة.</li>
     </ul>
     <div class="center xs" style="margin-top:3mm;">INV-{{ str_pad($enrollment->enrollment_id, 6, '0', STR_PAD_LEFT) }} · Infinity Academy</div>
 </div>
