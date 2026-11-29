@@ -426,7 +426,7 @@ body{margin:0;padding:20px;background:#F8F6F2;font-family:'DM Sans',sans-serif;m
             <ul class="inf-terms-list">
                 <li><span class="inf-terms-dot"></span>Please keep your payment receipt for future reference.</li>
                 <li><span class="inf-terms-dot"></span>Refund requests are accepted only within three (3) days from the booking date.</li>
-                <li><span class="inf-terms-dot"></span>In the event of a refund, an administrative fee equal to 10% of the total paid amount will be deducted.</li>
+                <li><span class="inf-terms-dot"></span>In the event of a refund, an administrative fee equal to 20% of the total paid amount will be deducted.</li>
                 <li><span class="inf-terms-dot"></span>No refunds will be granted for bookings made under promotional offers or discounted rates.</li>
             </ul>
         </div>
