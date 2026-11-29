@@ -623,6 +623,40 @@ canvas{max-width:100%;display:block;}
         </div>
     </div>
 
+    @php
+        $typeCards = [
+            'Course'      => ['label' => 'Courses',      'c' => 'var(--blue)',   'l' => 'var(--blue-l)',   'icon' => '<path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"/><path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"/>'],
+            'Material'    => ['label' => 'Materials',    'c' => 'var(--orange)', 'l' => 'var(--orange-l)', 'icon' => '<path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/>'],
+            'Test'        => ['label' => 'Tests',        'c' => 'var(--purple)', 'l' => 'var(--purple-l)', 'icon' => '<path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/>'],
+            'Certificate' => ['label' => 'Certificates', 'c' => 'var(--green)',  'l' => 'var(--green-l)',  'icon' => '<circle cx="12" cy="8" r="6"/><path d="M15.477 12.89 17 22l-5-3-5 3 1.523-9.11"/>'],
+        ];
+        if (($typeRevenue['Other']['total'] ?? 0) > 0) {
+            $typeCards['Other'] = ['label' => 'Other', 'c' => 'var(--muted)', 'l' => 'rgba(27,79,168,0.06)', 'icon' => '<circle cx="12" cy="12" r="10"/><line x1="8" y1="12" x2="16" y2="12"/>'];
+        }
+        $totalTypeRev = collect($typeRevenue)->sum('total');
+    @endphp
+    <div class="pm-grid" @if(count($typeCards) > 4) style="grid-template-columns:repeat(5,1fr)" @endif>
+        @foreach($typeCards as $cat => $tc)
+        @php
+            $tRev   = $typeRevenue[$cat]['total'] ?? 0;
+            $tCount = $typeRevenue[$cat]['count'] ?? 0;
+            $tPct   = $totalTypeRev > 0 ? round($tRev / $totalTypeRev * 100) : 0;
+        @endphp
+        <div class="pm-card" style="--pc:{{ $tc['c'] }};--pi:{{ $tc['l'] }}">
+            <div class="pm-top">
+                <div class="pm-icon">
+                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="{{ $tc['c'] }}" stroke-width="2">{!! $tc['icon'] !!}</svg>
+                </div>
+                @if($totalTypeRev > 0)<span class="pm-share">{{ $tPct }}%</span>@endif
+            </div>
+            <div class="pm-name">{{ $tc['label'] }}</div>
+            <div class="pm-val">{{ number_format($tRev) }}</div>
+            <div class="pm-sub">LE · {{ $tCount }} transactions</div>
+            <div class="pm-bar"><div class="pm-bar-fill" style="width:{{ $tPct }}%"></div></div>
+        </div>
+        @endforeach
+    </div>
+
     <div class="grid-2">
         <div class="card">
             <div class="card-header">

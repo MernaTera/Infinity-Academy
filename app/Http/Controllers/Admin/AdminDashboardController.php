@@ -116,9 +116,22 @@ class AdminDashboardController extends Controller
         }
         if ($from) $ftMethodsQuery->whereBetween('created_at', [$from, $to]);
 
+        $ftTypesQuery = clone $ftMethodsQuery;
+
         $ftMethods = $ftMethodsQuery
             ->select('payment_method', DB::raw('SUM(amount) as total'), DB::raw('COUNT(*) as count'))
             ->groupBy('payment_method')->get()->keyBy('payment_method');
+
+        $ftTypes = $ftTypesQuery
+            ->select('transaction_category', DB::raw('SUM(amount) as total'), DB::raw('COUNT(*) as count'))
+            ->groupBy('transaction_category')->get()->keyBy('transaction_category');
+
+        $typeRevenue = collect(['Course', 'Material', 'Test', 'Certificate', 'Other'])
+            ->mapWithKeys(fn($c) => [$c => [
+                'total' => (float) ($ftTypes[$c]?->total ?? 0),
+                'count' => (int) ($ftTypes[$c]?->count ?? 0),
+            ]])
+            ->toArray();
 
         $cashRevenue     = $ftMethods['Cash']?->total     ?? 0;
         $cashCount       = $ftMethods['Cash']?->count     ?? 0;
@@ -267,7 +280,7 @@ class AdminDashboardController extends Controller
             'pendingRefunds', 'pendingReports', 'overdueReports',
             'expiringPostponements', 'expiredPostponements', 'totalActions',
             'cashRevenue','cashCount','instapayRevenue','instapayCount',
-            'vodafoneRevenue','vodafoneCount','cardRevenue','cardCount',
+            'vodafoneRevenue','vodafoneCount','cardRevenue','cardCount','typeRevenue',
             'trendDays','trendValues','revenueSparkline',
             'revenueByCourse','revenueByBranch',
             'activeCourses','upcomingCourses','completedCourses',
