@@ -457,6 +457,7 @@
                                         data-level="{{ $matchLevel }}"
                                         data-sublevel="{{ $matchSub }}"
                                         data-label="{{ $matchLabel }}"
+                                        data-from-remove="{{ $item->removed_from_instance_id ? '1' : '0' }}"
                                         onclick="openAssignModal({{ $item->waiting_id }}, '{{ $item->enrollment->enrollment_type ?? '' }}', '{{ $item->enrollment->delivery_mood ?? '' }}', this)">
                                     <svg width="9" height="9" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
                                         <path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/>
@@ -637,6 +638,15 @@ function openAssignModal(id, studentType, studentMode, btn) {
         sublevel: btn?.dataset.sublevel || '',
         label:    btn?.dataset.label    || '',
     };
+
+    const fromRemove = btn?.dataset.fromRemove === '1';
+    document.querySelectorAll('.assign-instance-card[data-session-locked="1"]').forEach(card => {
+        card.classList.toggle('is-full', !fromRemove);
+        const radio = card.querySelector('.assign-card-radio');
+        if (radio) radio.disabled = !fromRemove;
+        card.querySelectorAll('.assign-limit-msg').forEach(el => el.style.display = fromRemove ? 'none' : '');
+        card.querySelectorAll('.assign-limit-ok').forEach(el => el.style.display = fromRemove ? 'block' : 'none');
+    });
 
     const showAll = document.getElementById('assign_show_all');
     if (showAll) showAll.checked = false;

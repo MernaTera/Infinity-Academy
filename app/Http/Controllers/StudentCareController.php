@@ -105,7 +105,7 @@ class StudentCareController extends Controller
             );
         }
 
-        if ($instance->completed_sessions_count > 2) {
+        if ($instance->completed_sessions_count > 2 && !$waiting->removed_from_instance_id) {
             return back()->with('error',
                 'This course has completed ' . $instance->completed_sessions_count .
                 ' sessions. Students can only join courses that have completed 3 sessions or less.'
@@ -138,7 +138,8 @@ class StudentCareController extends Controller
         }
 
         $waiting->update([
-            'status' => 'Assigned'
+            'status'                   => 'Assigned',
+            'removed_from_instance_id' => null,
         ]);
 
         if (filled($request->note)) {

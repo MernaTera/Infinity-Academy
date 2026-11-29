@@ -54,6 +54,7 @@ class WaitingList extends Model
 		'preferred_days',
 		'status',
 		'notes',
+		'removed_from_instance_id',
 		'created_by_cs_id'
 	];
 

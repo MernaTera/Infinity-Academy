@@ -1611,6 +1611,104 @@ class CourseInstanceController extends Controller
             ]);
         });
 
+        [$instanceClosed, $freedTeacher] = $this->closeInstanceIfEmpty($instanceId);
+
+        if ($instanceClosed) {
+            $msg = 'Student postponed. No active students remained, so the course was closed';
+            $msg .= $freedTeacher ? " and the teacher's remaining sessions were freed (delivered sessions kept)." : '.';
+            return redirect()->route('student-care.instances')->with('success', $msg);
+        }
+
+        return back()->with('success', 'Student postponed successfully.');
+    }
+
+    public function removeEnrollment(Request $request, $enrollmentId)
+    {
+        $enrollment = \App\Models\Enrollment\Enrollment::with(['courseInstance.courseTemplate', 'student'])->findOrFail($enrollmentId);
+
+        $request->validate([
+            'reason' => 'nullable|string|max:1000',
+        ]);
+
+        if ($enrollment->status === 'Restricted') {
+            return back()->with('error', 'This student is restricted. Settle the payment first, then remove them from the course.');
+        }
+
+        if ($enrollment->status !== 'Active' || !$enrollment->course_instance_id) {
+            return back()->with('error', 'Only an active student in a course can be removed.');
+        }
+
+        $instanceId   = $enrollment->course_instance_id;
+        $instance     = $enrollment->courseInstance;
+        $employeeId   = \App\Models\HR\Employee::where('user_id', auth()->id())->value('employee_id');
+        $courseLabel  = 'course #' . $instanceId;
+        $slotTime = \App\Models\Academic\CourseSession::where('course_instance_id', $instanceId)
+            ->orderBy('session_date')->orderBy('start_time')->value('start_time');
+        if ($instance) {
+            $courseLabel = trim(($instance->courseTemplate?->name ?? 'Course') . ' #' . $instanceId);
+        }
+        if ($slotTime) {
+            $courseLabel .= ' (' . \Carbon\Carbon::parse($slotTime)->format('g:i A') . ')';
+        }
+        $reason  = trim((string) $request->reason);
+        $tag     = 'Removed from ' . $courseLabel . ' on ' . now()->format('d M Y') . ($reason !== '' ? ': ' . $reason : '');
+        $waiting = null;
+
+        \Illuminate\Support\Facades\DB::transaction(function () use ($enrollment, $employeeId, $tag, &$waiting) {
+            $oldStatus = $enrollment->status;
+
+            $enrollment->update([
+                'status'             => 'Waiting',
+                'course_instance_id' => null,
+            ]);
+
+            $currentPatch = \App\Models\Academic\Patch::where('status', 'Active')->orderByDesc('start_date')->first();
+            $existing     = \App\Models\Enrollment\WaitingList::where('enrollment_id', $enrollment->enrollment_id)->first();
+            $notes        = trim(($existing?->notes ? $existing->notes . ' | ' : '') . $tag);
+
+            $waiting = \App\Models\Enrollment\WaitingList::updateOrCreate(
+                ['enrollment_id' => $enrollment->enrollment_id],
+                [
+                    'requested_patch_id'      => $currentPatch?->patch_id,
+                    'preferred_type'          => 'Current_Patch',
+                    'preferred_delivery_type' => $enrollment->enrollment_type ?? 'Group',
+                    'preferred_delivery_mood' => $enrollment->delivery_mood ?? 'Offline',
+                    'preferred_start_date'    => null,
+                    'preferred_days'          => $existing?->preferred_days,
+                    'status'                  => 'Active',
+                    'notes'                   => $notes,
+                    'created_by_cs_id'        => $existing?->created_by_cs_id ?? $employeeId,
+                ]
+            );
+
+            \App\Models\Enrollment\EnrollmentNote::create([
+                'enrollment_id'          => $enrollment->enrollment_id,
+                'note'                   => $tag,
+                'created_by_employee_id' => $employeeId,
+            ]);
+
+            \App\Services\AuditService::updated('enrollment', $enrollment->enrollment_id, 'status', $oldStatus, 'Waiting');
+        });
+
+        if ($waiting) {
+            event(new \App\Events\WaitingListUpdated($waiting));
+        }
+
+        [$instanceClosed, $freedTeacher] = $this->closeInstanceIfEmpty($instanceId);
+
+        $name = $enrollment->student?->full_name ?? 'The student';
+
+        if ($instanceClosed) {
+            $msg = "{$name} was removed and is back on the waiting list. No active students remained, so the course was closed";
+            $msg .= $freedTeacher ? " and the teacher's remaining sessions were freed (delivered sessions kept)." : '.';
+            return redirect()->route('student-care.instances')->with('success', $msg);
+        }
+
+        return back()->with('success', "{$name} was removed from the course and is back on the waiting list with the same remaining hours.");
+    }
+
+    private function closeInstanceIfEmpty($instanceId): array
+    {
         $instanceClosed = false;
         $freedTeacher   = false;
         if ($instanceId) {
@@ -1647,7 +1745,7 @@ class CourseInstanceController extends Controller
                             'course_instance',
                             $instance->course_instance_id,
                             'reason',
-                            'Auto-removed: last active student postponed, no sessions delivered'
+                            'Auto-removed: last active student left the course, no sessions delivered'
                         );
                         $instance->delete();
                     } else {
@@ -1667,12 +1765,7 @@ class CourseInstanceController extends Controller
             }
         }
 
-        if ($instanceClosed) {
-            $msg = 'Student postponed. No active students remained, so the course was closed';
-            $msg .= $freedTeacher ? " and the teacher's remaining sessions were freed (delivered sessions kept)." : '.';
-            return redirect()->route('student-care.instances')->with('success', $msg);
-        }
 
-        return back()->with('success', 'Student postponed successfully.');
+        return [$instanceClosed, $freedTeacher];
     }
 }

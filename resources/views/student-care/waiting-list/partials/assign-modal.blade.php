@@ -245,17 +245,18 @@
                         $capColor        = $isFull ? '#DC2626' : ($pct >= 80 ? '#C47010' : '#1B4FA8');
                     @endphp
                     <label class="assign-instance-card {{ $isDisabled ? 'is-full' : '' }}"
+                        data-session-locked="{{ ($sessionsExceeded && !$isFull) ? '1' : '0' }}"
                         data-course-type="{{ $instance->type }}"
                         data-delivery-mood="{{ $instance->delivery_mood }}"
                         data-course="{{ $instance->course_template_id }}"
                         data-level="{{ $instance->level_id }}"
                         data-sublevel="{{ $instance->sublevel_id }}"
-                        onclick="{{ $isDisabled ? '' : "selectInstance(this, '{$instance->course_instance_id}')" }}">
+                        onclick="{{ $isFull ? '' : "selectInstance(this, '{$instance->course_instance_id}')" }}">
 
                         <input class="assign-card-radio" type="radio"
                             name="_instance_display"
                             value="{{ $instance->course_instance_id }}"
-                            {{ $isDisabled ? 'disabled' : '' }}>
+                            {{ $isFull ? 'disabled' : '' }}>
 
                         <div class="assign-card-info">
                             <div class="assign-card-name">
@@ -312,7 +313,7 @@
                                 </span>
 
                                 @if($sessionsExceeded)
-                                    <span style="font-size:9px;font-weight:600;letter-spacing:1px;text-transform:uppercase;
+                                    <span class="assign-limit-msg" style="font-size:9px;font-weight:600;letter-spacing:1px;text-transform:uppercase;
                                                 color:#DC2626;background:rgba(220,38,38,0.08);border:1px solid rgba(220,38,38,0.2);
                                                 padding:2px 8px;border-radius:3px;">
                                         ⚠ Exceeded 2-session limit
@@ -333,8 +334,11 @@
                             </div>
 
                             @if($sessionsExceeded)
-                            <div style="margin-top:6px;font-size:10px;color:#DC2626;line-height:1.4;">
+                            <div class="assign-limit-msg" style="margin-top:6px;font-size:10px;color:#DC2626;line-height:1.4;">
                                 Cannot join — This course has moved past the 2-session join window. Please wait for next patch.
+                            </div>
+                            <div class="assign-limit-ok" style="display:none;margin-top:6px;font-size:10px;color:#1B4FA8;line-height:1.4;">
+                                Allowed — this student was moved from another course, so the join window does not apply.
                             </div>
                             @endif
                         </div>

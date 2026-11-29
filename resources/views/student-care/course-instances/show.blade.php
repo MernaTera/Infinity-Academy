@@ -320,6 +320,16 @@
                                 </button>
                                 @endif
 
+                                @if($enrollment->status === 'Active')
+                                <button type="button" onclick="openRemoveModal({{ $enrollment->enrollment_id }}, '{{ addslashes($enrollment->student?->full_name) }}')"
+                                    style="display:inline-flex;align-items:center;gap:4px;padding:5px 11px;font-size:9px;letter-spacing:1.5px;text-transform:uppercase;border-radius:3px;border:1px solid rgba(220,38,38,0.25);background:transparent;color:#DC2626;cursor:pointer;font-family:'DM Sans',sans-serif;transition:all 0.2s"
+                                    onmouseover="this.style.background='rgba(220,38,38,0.06)'"
+                                    onmouseout="this.style.background='transparent'">
+                                    <svg width="9" height="9" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><line x1="17" y1="11" x2="23" y2="11"/></svg>
+                                    Remove
+                                </button>
+                                @endif
+
                                 <button type="button"
                                     onclick="openNotes({{ $enrollment->enrollment_id }})"
                                     style="display:inline-flex;align-items:center;gap:4px;padding:5px 11px;font-size:9px;letter-spacing:1.5px;text-transform:uppercase;border-radius:3px;border:1px solid rgba(27,79,168,0.25);background:transparent;color:#1B4FA8;cursor:pointer;font-family:'DM Sans',sans-serif;transition:all 0.2s"
@@ -764,6 +774,63 @@ function checkDuration() {
 
 document.getElementById('postponeModal').addEventListener('click', function(e) {
     if (e.target === this) closePostponeModal();
+});
+</script>
+
+<div id="removeModal" style="display:none;position:fixed;inset:0;background:rgba(209,216,231,0.55);backdrop-filter:blur(6px);align-items:center;justify-content:center;z-index:999;padding:20px;font-family:'DM Sans',sans-serif">
+    <div style="width:100%;max-width:460px;background:#F8F6F2;border:1px solid rgba(27,79,168,0.15);border-radius:8px;overflow:hidden;position:relative;box-shadow:0 20px 60px rgba(27,79,168,0.18)">
+        <div style="position:absolute;top:0;left:0;right:0;height:2px;background:linear-gradient(90deg,transparent,#DC2626,#1B4FA8,transparent)"></div>
+
+        <div style="padding:18px 22px 14px;border-bottom:1px solid rgba(27,79,168,0.07)">
+            <div style="font-size:9px;letter-spacing:4px;text-transform:uppercase;color:#DC2626;margin-bottom:3px">Student Care</div>
+            <div style="font-family:'Bebas Neue',sans-serif;font-size:20px;letter-spacing:3px;color:#1B4FA8">Remove From Course</div>
+            <div style="font-size:12px;color:#7A8A9A;margin-top:3px" id="removeStudentName">—</div>
+        </div>
+
+        <form id="removeForm" method="POST">
+            @csrf
+            <div style="padding:18px 22px">
+
+                <div style="background:rgba(27,79,168,0.04);border:1px solid rgba(27,79,168,0.12);border-radius:4px;padding:10px 14px;font-size:11px;color:#1B4FA8;margin-bottom:16px;line-height:1.6">
+                    The student leaves this course and goes back to the <strong>waiting list</strong> with the same course, level and remaining hours. Attended sessions stay counted. Use it to move the student to another time.
+                </div>
+
+                <div style="display:flex;flex-direction:column;gap:5px">
+                    <label style="font-size:9px;letter-spacing:2px;text-transform:uppercase;color:#7A8A9A">Reason (optional)</label>
+                    <textarea name="reason" rows="3"
+                        style="padding:10px 12px;border:1px solid rgba(27,79,168,0.12);border-radius:4px;font-family:'DM Sans',sans-serif;font-size:13px;color:#1A2A4A;background:#fff;outline:none;resize:none;box-sizing:border-box;width:100%"
+                        placeholder="Wants a different time, schedule conflict..."></textarea>
+                </div>
+
+            </div>
+
+            <div style="padding:12px 22px 18px;border-top:1px solid rgba(27,79,168,0.07);display:flex;gap:10px;justify-content:flex-end">
+                <button type="button" onclick="closeRemoveModal()"
+                    style="padding:9px 18px;background:transparent;border:1px solid rgba(27,79,168,0.15);border-radius:4px;color:#7A8A9A;font-family:'DM Sans',sans-serif;font-size:10px;letter-spacing:2px;text-transform:uppercase;cursor:pointer">
+                    Cancel
+                </button>
+                <button type="submit"
+                    style="padding:10px 22px;background:#DC2626;border:none;border-radius:4px;color:#fff;font-family:'Bebas Neue',sans-serif;font-size:14px;letter-spacing:3px;cursor:pointer">
+                    Confirm Remove
+                </button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<script>
+function openRemoveModal(enrollmentId, studentName) {
+    document.getElementById('removeStudentName').textContent = studentName;
+    document.getElementById('removeForm').action = `/student-care/enrollments/${enrollmentId}/remove`;
+    document.getElementById('removeModal').style.display = 'flex';
+}
+
+function closeRemoveModal() {
+    document.getElementById('removeModal').style.display = 'none';
+}
+
+document.getElementById('removeModal').addEventListener('click', function(e) {
+    if (e.target === this) closeRemoveModal();
 });
 </script>
 
