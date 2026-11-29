@@ -125,7 +125,8 @@
         $enrollment = $report->enrollment;
         $comments = $report->comments;
         $rejectionNote = $report->rejection_note;
-        $pct = $report->total_score;
+        $pct = $report->score_percent;
+        $maxTotal = rtrim(rtrim(number_format($report->max_total, 1, '.', ''), '0'), '.');
         $grade = match(true) {
             $pct >= 90 => 'A',
             $pct >= 80 => 'B',
@@ -215,7 +216,7 @@
                             <td style="font-size:14px;">Total</td>
                             <td></td>
                             <td style="font-size:16px;color:var(--blue);font-weight:700;">
-                                {{ $report->total_score }} / 100
+                                {{ $report->total_score }} / {{ $maxTotal }}
                             </td>
                         </tr>
                     </table>
@@ -224,7 +225,7 @@
                         <div>
                             <div class="total-label">Total Score</div>
                             <div class="total-val">{{ $report->total_score }}</div>
-                            <div style="font-size:10px;color:rgba(255,255,255,0.4);margin-top:4px;">out of 100</div>
+                            <div style="font-size:10px;color:rgba(255,255,255,0.4);margin-top:4px;">out of {{ $maxTotal }}</div>
                         </div>
                         <div class="total-grade">{{ $grade }}</div>
                     </div>
@@ -280,7 +281,7 @@
                     @endif
                     <div class="meta-row">
                         <span class="meta-key">Score</span>
-                        <span class="meta-val" style="font-family:'Bebas Neue',sans-serif;font-size:18px;color:var(--blue);">{{ $report->total_score }}/100</span>
+                        <span class="meta-val" style="font-family:'Bebas Neue',sans-serif;font-size:18px;color:var(--blue);">{{ $report->total_score }}/{{ $maxTotal }}</span>
                     </div>
                     <div class="meta-row">
                         <span class="meta-key">Grade</span>

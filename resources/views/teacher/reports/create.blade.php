@@ -259,7 +259,7 @@
                     <div>
                         <div class="total-label">Total Score</div>
                         <div class="total-value" id="totalDisplay">0</div>
-                        <div class="total-sub">out of 100</div>
+                        <div class="total-sub">out of {{ array_sum(array_column($components, 'max')) }}</div>
                     </div>
                     <div class="total-grade" id="gradeDisplay">—</div>
                 </div>
@@ -319,12 +319,14 @@ function updateTotal() {
     const gradeEl = document.getElementById('gradeDisplay');
     if (totalEl) totalEl.textContent = total.toFixed(1);
 
+    const maxTotal = maxScores.reduce((a, b) => a + b, 0);
+    const pct = maxTotal > 0 ? (total / maxTotal) * 100 : 0;
     let grade = '—';
-    if (total >= 90) grade = 'A';
-    else if (total >= 80) grade = 'B';
-    else if (total >= 70) grade = 'C';
-    else if (total >= 60) grade = 'D';
-    else if (total > 0)   grade = 'F';
+    if (pct >= 90) grade = 'A';
+    else if (pct >= 80) grade = 'B';
+    else if (pct >= 70) grade = 'C';
+    else if (pct >= 60) grade = 'D';
+    else if (total > 0) grade = 'F';
 
     if (gradeEl) gradeEl.textContent = grade;
 }

@@ -14,11 +14,28 @@ use Illuminate\Support\Facades\DB;
 class TeacherReportController extends Controller
 {
     const COMPONENTS = [
-        ['name' => 'Mid Presentation',   'max' => 20],
-        ['name' => 'Final Presentation', 'max' => 25],
-        ['name' => 'Writing Test',       'max' => 15],
-        ['name' => 'Computer Test',      'max' => 40],
+        ['name' => 'Mid Presentation',    'max' => 20],
+        ['name' => 'Final Test',          'max' => 10],
+        ['name' => 'Final Presentation',  'max' => 25],
+        ['name' => 'Writing Task',        'max' => 10],
+        ['name' => 'Overall Performance', 'max' => 15],
     ];
+
+    public static function maxTotal(): int
+    {
+        return (int) array_sum(array_column(self::COMPONENTS, 'max'));
+    }
+
+    private function scoresOutOfRange(Request $request): bool
+    {
+        foreach (self::COMPONENTS as $i => $comp) {
+            $v = (float) ($request->scores[$i] ?? 0);
+            if ($v < 0 || $v > $comp['max']) {
+                return true;
+            }
+        }
+        return false;
+    }
 
     
     public function index()
@@ -127,6 +144,10 @@ class TeacherReportController extends Controller
             'action'        => 'required|in:save_draft,submit',
         ]);
 
+        if ($this->scoresOutOfRange($request)) {
+            return back()->withInput()->with('error', 'Some scores are out of range. Please check.');
+        }
+
         $employee = Employee::where('user_id', auth()->id())->first();
         $teacher  = Teacher::where('employee_id', $employee?->employee_id)->first();
 
@@ -136,7 +157,7 @@ class TeacherReportController extends Controller
         }
 
         DB::transaction(function () use ($request, $teacher) {
-            $totalScore = array_sum($request->scores);
+            $totalScore = array_sum(array_map('floatval', array_slice(array_values($request->scores), 0, count(self::COMPONENTS))));
 
             $report = Report::create([
                 'enrollment_id'  => $request->enrollment_id,
@@ -215,6 +236,10 @@ class TeacherReportController extends Controller
             'action'   => 'required|in:save_draft,submit',
         ]);
 
+        if ($this->scoresOutOfRange($request)) {
+            return back()->withInput()->with('error', 'Some scores are out of range. Please check.');
+        }
+
         $employee = Employee::where('user_id', auth()->id())->first();
         $teacher  = Teacher::where('employee_id', $employee?->employee_id)->first();
 
@@ -225,7 +250,7 @@ class TeacherReportController extends Controller
         }
 
         DB::transaction(function () use ($request, $report, $employee) {
-            $totalScore = array_sum($request->scores);
+            $totalScore = array_sum(array_map('floatval', array_slice(array_values($request->scores), 0, count(self::COMPONENTS))));
 
             $report->update([
                 'total_score'  => $totalScore,

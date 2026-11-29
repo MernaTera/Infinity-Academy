@@ -435,10 +435,12 @@
                                 $totalAtt = $enr->attendances?->count() ?? 0;
 
                                 $score = $report?->total_score;
+                                $scorePct = $report?->score_percent;
+                                $scoreMax = $report ? rtrim(rtrim(number_format($report->max_total, 1, '.', ''), '0'), '.') : null;
                                 $scoreClass = 'na';
                                 if ($score !== null) {
-                                    if ($score >= 75)      $scoreClass = 'high';
-                                    elseif ($score >= 50)  $scoreClass = 'mid';
+                                    if ($scorePct >= 75)      $scoreClass = 'high';
+                                    elseif ($scorePct >= 50)  $scoreClass = 'mid';
                                     else                   $scoreClass = 'low';
                                 }
 
@@ -477,7 +479,7 @@
                                 <td>
                                     @if($score !== null)
                                         <div class="ar-score-cell {{ $scoreClass }}">{{ number_format($score, 1) }}</div>
-                                        <div style="font-size:9px;color:var(--faint);letter-spacing:0.5px;">out of 100</div>
+                                        <div style="font-size:9px;color:var(--faint);letter-spacing:0.5px;">out of {{ $scoreMax }}</div>
                                     @else
                                         <div class="ar-score-cell na">—</div>
                                     @endif

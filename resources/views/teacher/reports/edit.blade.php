@@ -101,7 +101,7 @@
                     <span class="total-label">Total Score</span>
                     <div>
                         <span class="total-val" id="totalDisplay">{{ $report->total_score }}</span>
-                        <span style="font-size:14px;color:#AAB8C8"> / 100</span>
+                        <span style="font-size:14px;color:#AAB8C8" id="totalMax"> / {{ array_sum(array_column($components, 'max')) }}</span>
                     </div>
                 </div>
 
@@ -122,15 +122,17 @@
 <script>
 
 function calcTotal() {
-    let total = 0;
+    let total = 0, maxTotal = 0;
     document.querySelectorAll('.score-input').forEach(inp => {
-        const max = parseFloat(inp.max) || Infinity;
-        total += Math.min(parseFloat(inp.value || 0), max);
+        const max = parseFloat(inp.max) || 0;
+        maxTotal += max;
+        total += Math.min(parseFloat(inp.value || 0), max || Infinity);
     });
     const d = document.getElementById('totalDisplay');
     if (!d) return;
     d.textContent = total;
-    d.style.color = total >= 60 ? '#1B4FA8' : (total >= 40 ? '#C47010' : '#DC2626');
+    const pct = maxTotal > 0 ? (total / maxTotal) * 100 : 0;
+    d.style.color = pct >= 60 ? '#1B4FA8' : (pct >= 40 ? '#C47010' : '#DC2626');
 }
 calcTotal();
 </script>

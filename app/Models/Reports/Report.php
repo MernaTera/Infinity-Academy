@@ -88,6 +88,18 @@ class Report extends Model
 		return $this->hasMany(ReportScore::class, 'report_id');
 	}
 
+	public function getMaxTotalAttribute(): float
+	{
+		$max = (float) $this->reportScores->sum('max_score');
+		return $max > 0 ? $max : \App\Http\Controllers\Teacher\TeacherReportController::maxTotal();
+	}
+
+	public function getScorePercentAttribute(): float
+	{
+		$max = $this->max_total;
+		return $max > 0 ? round(((float) $this->total_score / $max) * 100, 1) : 0;
+	}
+
     public function isDraft()
     {
         return $this->status === 'Draft';
