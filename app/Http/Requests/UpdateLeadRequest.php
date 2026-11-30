@@ -30,7 +30,7 @@ class UpdateLeadRequest extends FormRequest
                 'required',
                 'string',
                 'max:255',
-                'regex:/^\s*([\p{Arabic}A-Za-z]{2,})(\s+[\p{Arabic}A-Za-z]{2,}){3,}\s*$/u',
+                'regex:/^\s*([\p{Arabic}A-Za-z]{2,})(\s+[\p{Arabic}A-Za-z]{2,}){2,}\s*$/u',
             ],
 
             'phone' => [
@@ -63,7 +63,7 @@ class UpdateLeadRequest extends FormRequest
     public function messages(): array
     {
         return [
-            'full_name.regex' => 'Please enter the full 3-part name (e.g. first, father, grandfather, and family name).',
+            'full_name.regex' => 'Please enter the full 3-part name (e.g. first, father, and grandfather name).',
         ];
     }
 }

@@ -74,7 +74,7 @@
     @endif
 
     <div class="form-card">
-        <form method="POST" action="{{ route('admin.employees.store') }}" onsubmit="return validateForm()">
+        <form method="POST" action="{{ route('admin.employees.store') }}" onsubmit="return validateForm()" autocomplete="off">
             @csrf
             <div class="form-body">
 
@@ -86,12 +86,12 @@
                     </div>
                     <div class="form-field">
                         <label class="form-label">Email <span class="req">*</span></label>
-                        <input type="email" name="email" class="form-control" value="{{ old('email') }}" required>
+                        <input type="email" name="email" class="form-control" value="{{ old('email') }}" required autocomplete="off" readonly onfocus="this.removeAttribute('readonly')">
                     </div>
                     <div class="form-field">
                         <label class="form-label">Password <span class="req">*</span></label>
                         <div class="pw-wrap">
-                            <input type="password" name="password" id="empPassword" class="form-control" required>
+                            <input type="password" name="password" id="empPassword" class="form-control" required autocomplete="new-password" readonly onfocus="this.removeAttribute('readonly')">
                             <button type="button" class="pw-toggle" id="empPwToggle" onclick="toggleEmpPassword()" aria-label="Show password">
                                 <svg class="eye-open" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>
                                 <svg class="eye-off" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19m-6.72-1.07a3 3 0 1 1-4.24-4.24"/><line x1="1" y1="1" x2="23" y2="23"/></svg>

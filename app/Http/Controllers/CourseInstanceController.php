@@ -1654,7 +1654,7 @@ class CourseInstanceController extends Controller
         $tag     = 'Removed from ' . $courseLabel . ' on ' . now()->format('d M Y') . ($reason !== '' ? ': ' . $reason : '');
         $waiting = null;
 
-        \Illuminate\Support\Facades\DB::transaction(function () use ($enrollment, $employeeId, $tag, &$waiting) {
+        \Illuminate\Support\Facades\DB::transaction(function () use ($enrollment, $employeeId, $tag, $instanceId, &$waiting) {
             $oldStatus = $enrollment->status;
 
             $enrollment->update([
@@ -1677,6 +1677,7 @@ class CourseInstanceController extends Controller
                     'preferred_days'          => $existing?->preferred_days,
                     'status'                  => 'Active',
                     'notes'                   => $notes,
+                    'removed_from_instance_id' => $instanceId,
                     'created_by_cs_id'        => $existing?->created_by_cs_id ?? $employeeId,
                 ]
             );

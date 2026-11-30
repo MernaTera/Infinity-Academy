@@ -214,10 +214,13 @@ public function store(Request $request)
                     $q->where('teacher_id', $employee->teacher->teacher_id)
                     ->whereIn('status', ['Active','Upcoming'])
                 )->whereIn('status', ['Active','Restricted'])->count(),
-                'contract' => $employee->teacher->contractTypes
-                    ->where('is_active', true)
-                    ->sortByDesc('created_at')
-                    ->first(),
+                'contract' => ($currentPatch
+                        ? \App\Models\HR\TeacherContract::standingFor($employee->teacher->teacher_id, $currentPatch->patch_id)
+                        : null)
+                    ?? $employee->teacher->contractTypes
+                        ->where('is_active', true)
+                        ->sortByDesc(fn($c) => optional($c->patch)->start_date)
+                        ->first(),
                 'assigned_courses' => \App\Models\Academic\CourseInstance::with([
                     'courseTemplate', 'patch', 'instanceSchedules.timeSlot',
                 ])
@@ -261,14 +264,9 @@ public function store(Request $request)
 
     public function edit($id)
     {
-        $employee      = Employee::with(['user.role', 'teacher'])->findOrFail($id);
-        $branches      = Branch::all();
-        $englishLevels = EnglishLevel::all();
-        $patches       = Patch::whereIn('status', ['Active','Upcoming'])->get();
+        $employee = Employee::findOrFail($id);
 
-        AuditService::log('employee', $employee->employee_id, 'Edit Employee', 'Accessed edit form for employee');
-
-        return view('admin.employees.edit', compact('employee', 'branches', 'englishLevels', 'patches'));
+        return redirect()->route('admin.employees.show', $employee->employee_id);
     }
 
 
@@ -413,6 +411,11 @@ public function store(Request $request)
             'target_month'     => 'nullable|string',
         ]);
 
+        if ($request->role_name === 'Teacher' && ($request->filled('contract_type_id') xor $request->filled('patch_id'))) {
+            return back()->withInput($request->except('new_password'))
+                ->with('error', 'To change the contract, choose both the contract type and the patch.');
+        }
+
         $employee = Employee::with(['user','teacher'])->findOrFail($id);
         $adminId  = Employee::where('user_id', auth()->id())->value('employee_id');
 
@@ -435,10 +438,18 @@ public function store(Request $request)
                 $employee->teacher->update(['english_level_id' => $request->english_level_id]);
             }
             if ($request->filled('contract_type_id') && $request->filled('patch_id')) {
+                $existingContract = \App\Models\HR\TeacherContract::where('teacher_id', $employee->teacher->teacher_id)
+                    ->where('patch_id', $request->patch_id)->first();
+                $oldType = $existingContract?->contract_type_id;
+
                 \App\Models\HR\TeacherContract::updateOrCreate(
                     ['teacher_id' => $employee->teacher->teacher_id, 'patch_id' => $request->patch_id],
                     ['contract_type_id' => $request->contract_type_id, 'is_active' => true, 'created_by_admin_id' => $adminId]
                 );
+
+                if ((int) $oldType !== (int) $request->contract_type_id) {
+                    AuditService::updated('teacher_contract', $employee->teacher->teacher_id, 'contract_type_id (patch ' . $request->patch_id . ')', $oldType, $request->contract_type_id);
+                }
             }
             \App\Models\HR\TeacherAvailability::where('teacher_id', $employee->teacher->teacher_id)->delete();
             foreach ($request->input('availability', []) as $item) {

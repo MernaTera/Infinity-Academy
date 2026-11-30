@@ -150,6 +150,9 @@
     @if(session('success'))
     <div class="alert-success">✓ {{ session('success') }}</div>
     @endif
+    @if(session('error'))
+    <div class="alert-error">{{ session('error') }}</div>
+    @endif
     @if($errors->any())
     <div class="alert-error">{{ $errors->first() }}</div>
     @endif
@@ -329,7 +332,7 @@
             <div class="pcard-title">Edit Employee</div>
         </div>
         <div class="pcard-body">
-            <form method="POST" action="{{ route('admin.employees.update-all', $employee->employee_id) }}">
+            <form method="POST" action="{{ route('admin.employees.update-all', $employee->employee_id) }}" autocomplete="off">
                 @csrf @method('PATCH')
                 <input type="hidden" name="target_month" value="{{ now()->format('Y-m') }}">
                 <input type="hidden" name="role_name"   value="{{ $roleName }}">
@@ -357,7 +360,7 @@
                     <div class="field-group">
                         <label class="field-label">New Password (Optional)</label>
                         <div class="pw-wrap">
-                            <input type="password" name="new_password" id="empPassword" class="form-control" placeholder="Change current password">
+                            <input type="password" name="new_password" id="empPassword" class="form-control" placeholder="Change current password" autocomplete="new-password" readonly onfocus="this.removeAttribute('readonly')">
                             <button type="button" class="pw-toggle" id="empPwToggle" onclick="toggleEmpPassword()" aria-label="Show password">
                                 <svg class="eye-open" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>
                                 <svg class="eye-off" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19m-6.72-1.07a3 3 0 1 1-4.24-4.24"/><line x1="1" y1="1" x2="23" y2="23"/></svg>
@@ -383,14 +386,20 @@
                 </div>
 
                 <div class="sec-label">Contract Assignment</div>
+                <div style="font-size:11px;color:var(--muted);margin:-4px 0 12px;">
+                    @if(!empty($teacherData['contract']))
+                        Current: <strong>{{ $teacherData['contract']->contractType?->name ?? '—' }}</strong> since {{ $teacherData['contract']->patch?->name ?? '—' }}. Leave both on "No Change" to keep it.
+                    @else
+                        No contract yet. Choose a contract type and a patch to assign one.
+                    @endif
+                </div>
                 <div class="edit-grid" style="margin-bottom:20px;">
                     <div class="field-group">
                         <label class="field-label">Contract Type</label>
-                        <select name="contract_type_id" class="form-control">
+                        <select name="contract_type_id" class="form-control" autocomplete="off">
                             <option value="">— No Change —</option>
                             @foreach(\App\Models\HR\ContractType::where('is_active',true)->get() as $ct)
-                            <option value="{{ $ct->contract_type_id }}"
-                                {{ isset($teacherData) && $teacherData['contract']?->contract_type_id == $ct->contract_type_id ? 'selected' : '' }}>
+                            <option value="{{ $ct->contract_type_id }}" {{ old('contract_type_id') == $ct->contract_type_id ? 'selected' : '' }}>
                                 {{ $ct->name }} (max {{ $ct->max_sessions_allowed }} sessions)
                             </option>
                             @endforeach
@@ -398,11 +407,10 @@
                     </div>
                     <div class="field-group">
                         <label class="field-label">Patch</label>
-                        <select name="patch_id" class="form-control">
+                        <select name="patch_id" class="form-control" autocomplete="off">
                             <option value="">— No Change —</option>
                             @foreach(\App\Models\Academic\Patch::whereIn('status',['Active','Upcoming'])->get() as $p)
-                            <option value="{{ $p->patch_id }}"
-                                {{ isset($teacherData) && $teacherData['contract']?->patch_id == $p->patch_id ? 'selected' : '' }}>
+                            <option value="{{ $p->patch_id }}" {{ old('patch_id') == $p->patch_id ? 'selected' : '' }}>
                                 {{ $p->name }} ({{ $p->status }})
                             </option>
                             @endforeach

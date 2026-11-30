@@ -49,7 +49,7 @@ class StoreLeadRequest extends FormRequest
             'full_name.string'   => 'Full name must be text.',
             'full_name.min'      => 'Full name must be at least 3 characters.',
             'full_name.max'      => 'Full name cannot exceed 255 characters.',
-            'full_name.regex'    => 'Please enter the full 3-part name (e.g. first, father, grandfather, and family name).',
+            'full_name.regex'    => 'Please enter the full 3-part name (e.g. first, father, and grandfather name).',
 
             'phone.required' => 'Phone number is required.',
             'phone.regex'    => 'Phone must contain a number of 11 digits.',
