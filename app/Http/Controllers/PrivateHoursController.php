@@ -237,17 +237,15 @@ class PrivateHoursController extends Controller
                 'created_by_employee_id' => $actorEmpId,
             ]);
 
-            if ($creditEmpId && $patchId && $price > 0) {
-                RevenueSplit::create([
-                    'transaction_id'   => $tx->transaction_id,
-                    'employee_id'      => $creditEmpId,
-                    'branch_id'        => $enrollment->branch_id,
-                    'patch_id'         => $patchId,
-                    'amount_allocated' => $price,
-                    'allocation_type'  => 'Direct',
-                    'source'           => 'Registration',
-                ]);
-            }
+            \App\Support\RevenueCredit::toOwner(
+                $tx->transaction_id,
+                $price,
+                $creditEmpId,
+                $enrollment->branch_id,
+                $enrollment->branch_id,
+                $patchId,
+                'Registration'
+            );
 
             DB::table('deposit_payment')->insert([
                 'enrollment_id'    => $enrollment->enrollment_id,
