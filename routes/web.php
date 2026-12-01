@@ -62,7 +62,6 @@ Route::middleware(['auth', 'verified'])->group(function () {
 
     Route::get('/profile',    [ProfileController::class, 'edit'])->name('profile.edit');
     Route::patch('/profile',  [ProfileController::class, 'update'])->name('profile.update');
-    Route::delete('/profile', [ProfileController::class, 'destroy'])->name('profile.destroy');
 });
 
 // ─────────────────────────────────────────────────────────────────
@@ -94,7 +93,6 @@ Route::middleware(['auth', 'permission:leads.edit'])
     ->group(function () {
         Route::get('/leads',          [LeadController::class, 'index'])->name('leads.index');
         Route::get('/leads/create',   [LeadController::class, 'create'])->name('leads.create');
-        Route::get('/leads/{lead}',   [LeadController::class, 'show'])->name('leads.show');
         Route::get('/leads/{lead}/edit', [LeadController::class, 'edit'])->name('leads.edit');
         Route::put('/leads/{lead}',   [LeadController::class, 'update'])->name('leads.update');
         Route::patch('/leads/{lead}', [LeadController::class, 'update']);
@@ -162,7 +160,6 @@ Route::middleware(['auth', 'permission:financial.view'])
     ->group(function () {
         Route::get('/',              [SalesController::class, 'index'])->name('index');
         Route::get('/daily',         [SalesController::class, 'dailyBreakdown'])->name('daily');
-        Route::get('/patch/{patch}', [SalesController::class, 'byPatch'])->name('by-patch');
     });
 
 Route::middleware(['auth', 'permission:financial.view'])

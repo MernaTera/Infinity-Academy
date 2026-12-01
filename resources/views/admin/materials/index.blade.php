@@ -239,7 +239,7 @@ select.form-control{background-image:url("data:image/svg+xml,%3Csvg xmlns='http:
                         @forelse($allAssignments as $a)
                         <tr>
                             <td style="font-weight:500;color:var(--text);">{{ $a->mat_name }}</td>
-                            <td>{!! $a->course_name ?? '<span style="color:var(--faint);">—</span>' !!} </td>
+                            <td>@if($a->course_name){{ $a->course_name }}@else<span style="color:var(--faint);">—</span>@endif</td>
                             <td>{{ $a->level_name ?? '—' }}</td>
                             <td>{{ $a->sub_name ?? '—' }}</td>
                             <td>

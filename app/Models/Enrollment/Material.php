@@ -27,6 +27,6 @@ class Material extends Model
 
     public function assignments()
     {
-        return $this->hasMany(MaterialAssignment::class);
+        return $this->hasMany(MaterialAssignment::class, 'material_id');
     }
 }

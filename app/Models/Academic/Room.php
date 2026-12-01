@@ -73,7 +73,7 @@ class Room extends Model
 
 	public function sessions()
 	{
-		return $this->hasMany(Session::class, 'room_id');
+		return $this->hasMany(CourseSession::class, 'room_id');
 	}
 
 	public function isOnline()

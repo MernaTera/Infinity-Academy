@@ -31,7 +31,6 @@ use App\Models\Concerns\BelongsToBranch;
  * 
  * @property Employee|null $employee
  * @property Branch $branch
- * @property Collection|ContractType[] $contract_types
  * @property Collection|CourseInstance[] $course_instances
  * @property Collection|CsTarget[] $cs_targets
  * @property Collection|Enrollment[] $enrollments
@@ -77,11 +76,6 @@ class Patch extends Model
 	public function branch()
 	{
 		return $this->belongsTo(Branch::class, 'branch_id');
-	}
-
-	public function contractTypes()
-	{
-		return $this->hasMany(ContractType::class, 'patch_id');
 	}
 
 	public function courseInstances()

@@ -7,7 +7,7 @@ use Illuminate\Database\Seeder;
 use App\Models\Enrollment\Material;
 use App\Models\Academic\CourseTemplate;
 use App\Models\Academic\Level;
-use App\Models\Academic\SubLevel;
+use App\Models\Academic\Sublevel;
 use Illuminate\Support\Facades\DB;
 
 
@@ -21,7 +21,7 @@ class MaterialAssignmentSeeder extends Seeder
         $materials = Material::all();
         $courses = CourseTemplate::all();
         $levels = Level::all();
-        $sublevels = SubLevel::all();
+        $sublevels = Sublevel::all();
 
         foreach ($courses as $course) {
             DB::table('material_assignment')->insert([

@@ -8,7 +8,7 @@ use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Database\Eloquent\Model;
 use App\Models\Academic\CourseInstance;
 use App\Models\HR\Employee;
-use App\Models\Financial\FinancialTransaction;
+use App\Models\Finance\FinancialTransaction;
 use App\Models\Academic\Patch;
 use App\Models\Finance\RevenueSplit;
 use App\Models\Academic\Room;

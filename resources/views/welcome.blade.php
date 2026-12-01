@@ -177,7 +177,7 @@
 
 <div class="scene">
     <div class="glass-card">
-        <div class="top-label">Infinity Academy Management System Platfrom</div>
+        <div class="top-label">Infinity Academy Management System Platform</div>
 
         <div class="logo-wrap">
             <img src="{{ asset('images/logo.png') }}" alt="Infinity Logo">

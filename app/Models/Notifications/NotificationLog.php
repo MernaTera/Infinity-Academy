@@ -7,7 +7,7 @@ use Carbon\Carbon;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Builder;
 use App\Models\HR\Employee;
-use App\Models\Lead\Lead;
+use App\Models\Leads\Lead;
 use App\Models\Enrollment\Enrollment;
 
 

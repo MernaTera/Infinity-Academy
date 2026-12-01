@@ -8,10 +8,10 @@ use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Database\Eloquent\Model;
 use App\Models\Auth\User;
 use App\Models\Core\Branch;
-use App\Models\Lead\Lead;
+use App\Models\Leads\Lead;
 use App\Models\Enrollment\CsTarget;
 use App\Models\Finance\RevenueSplit;
-use App\Models\Audit\AuditLog;
+use App\Models\System\AuditLog;
 use App\Models\HR\Teacher;
 use App\Models\Concerns\BelongsToBranch;
 

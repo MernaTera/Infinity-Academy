@@ -461,8 +461,8 @@ class LeadController extends Controller
                 $from = $from ? (\App\Models\Academic\Sublevel::find($from)?->name ?? "ID:{$from}") : '—';
                 $to   = $to   ? (\App\Models\Academic\Sublevel::find($to)?->name   ?? "ID:{$to}")   : '—';
             } elseif ($key === 'branch_id') {
-                $from = $from ? (\App\Models\Academic\Branch::find($from)?->name ?? "ID:{$from}") : '—';
-                $to   = $to   ? (\App\Models\Academic\Branch::find($to)?->name   ?? "ID:{$to}")   : '—';
+                $from = $from ? (\App\Models\Core\Branch::find($from)?->name ?? "ID:{$from}") : '—';
+                $to   = $to   ? (\App\Models\Core\Branch::find($to)?->name   ?? "ID:{$to}")   : '—';
             } elseif ($key === 'owner_cs_id') {
                 $from = $from ? (\App\Models\HR\Employee::find($from)?->full_name ?? "ID:{$from}") : 'Unassigned';
                 $to   = $to   ? (\App\Models\HR\Employee::find($to)?->full_name   ?? "ID:{$to}")   : 'Unassigned';

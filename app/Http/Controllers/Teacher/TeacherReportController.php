@@ -112,6 +112,7 @@ class TeacherReportController extends Controller
 
         if ($enrollmentId) {
             $enrollment = Enrollment::with(['student','courseTemplate','level','sublevel','courseInstance'])
+                ->whereHas('courseInstance', fn($q) => $q->where('teacher_id', $teacher?->teacher_id))
                 ->findOrFail($enrollmentId);
         }
 
@@ -150,6 +151,13 @@ class TeacherReportController extends Controller
 
         $employee = Employee::where('user_id', auth()->id())->first();
         $teacher  = Teacher::where('employee_id', $employee?->employee_id)->first();
+
+        $ownsEnrollment = $teacher && Enrollment::where('enrollment_id', $request->enrollment_id)
+            ->whereHas('courseInstance', fn($q) => $q->where('teacher_id', $teacher->teacher_id))
+            ->exists();
+        if (!$ownsEnrollment) {
+            abort(403, 'Unauthorized access.');
+        }
 
         $existing = Report::where('enrollment_id', $request->enrollment_id)->first();
         if ($existing) {

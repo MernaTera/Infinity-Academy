@@ -451,7 +451,7 @@ class RegistrationController extends Controller
                     return response()->json([
                         'success' => false,
                         'message' => 'Something went wrong while processing the registration. Please try again, or contact support if the problem persists.',
-                        'detail'  => $e->getMessage(),
+                        'detail'  => config('app.debug') ? $e->getMessage() : null,
                     ], 500);
                 }
                 return back()

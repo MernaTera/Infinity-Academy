@@ -22,7 +22,7 @@ class WaitingListUpdated implements ShouldBroadcast
     public function broadcastOn(): array
     {
         return [
-            new Channel('waiting-list'),
+            new PrivateChannel('waiting-list'),
         ];
     }
 
