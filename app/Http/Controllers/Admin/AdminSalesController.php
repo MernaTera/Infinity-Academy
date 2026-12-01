@@ -90,6 +90,17 @@ class AdminSalesController extends Controller
             'avg_achievement'     => $rows->where('target', '>', 0)->avg('percentage') ?? 0,
         ];
 
+        $balanceCalc = app()->make(\App\Services\BalanceCalculator::class);
+        $liveStatuses = ['Active', 'Restricted', 'Waiting'];
+        $overallKpis['outstanding_balance'] = Enrollment::with(['financialTransactions', 'installmentSchedules'])
+            ->whereIn('status', $liveStatuses)
+            ->whereNotNull('final_price')
+            ->get()
+            ->sum(fn($e) => max(0, (float) $balanceCalc->calculate($e)['remaining_balance']));
+        $overallKpis['overdue_installments'] = \App\Models\Finance\InstallmentSchedule::whereHas('enrollment', fn($q) => $q->whereIn('status', $liveStatuses))
+            ->where('status', 'Overdue')
+            ->count();
+
         $dailyData = RevenueSplit::whereIn('employee_id', $csEmployees->pluck('employee_id'))
             ->whereBetween('created_at', [$range['start'], $range['end']])
             ->when(!$withOutstanding, fn($q) => $q->withoutOutstanding())

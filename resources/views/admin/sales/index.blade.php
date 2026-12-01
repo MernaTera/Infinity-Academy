@@ -9,6 +9,9 @@
 @php
     $salesRoute = auth()->user()?->isCsLeader() ? 'team.sales' : 'admin.sales.index';
     $csRevRoute = auth()->user()?->isCsLeader() ? 'team.sales.cs-revenue' : 'admin.sales.cs-revenue';
+    $outstandingLink = auth()->user()?->isCsLeader()
+        ? (auth()->user()->canDo('financial.view') ? route('outstanding.index') : null)
+        : route('admin.outstanding.index');
     $outQ = ($withOutstanding ?? true) ? 1 : 0;
     $revCols = $outQ ? 10 : 9;
 @endphp
@@ -57,9 +60,11 @@
 .out-switch.on .out-track { background:linear-gradient(120deg,var(--blue),var(--blue-2)); }
 .out-switch.on .out-knob { left:16px; }
 .kpi-out { font-size:10px; color:var(--muted); margin-top:3px; }
+.kpi-link { display:inline-block; margin-top:8px; font-size:11px; font-weight:600; color:var(--kc, var(--blue)); text-decoration:none; }
+.kpi-link:hover { text-decoration:underline; }
 .rev-badge-out { white-space:nowrap; display:inline-flex; padding:1px 7px; border-radius:20px; font-size:9px; font-weight:600; letter-spacing:0.4px; background:rgba(124,58,237,0.08); color:#7C3AED; }
 
-.kpi-strip { display:grid; grid-template-columns:repeat(5,1fr); gap:14px; margin-bottom:30px; }
+.kpi-strip { display:grid; grid-template-columns:repeat(6,1fr); gap:14px; margin-bottom:30px; }
 @media(max-width:1000px) { .kpi-strip { grid-template-columns:repeat(3,1fr); } }
 .kpi-card { border-radius:18px; padding:20px; position:relative; overflow:hidden; }
 /* .kpi-card::before { content:''; position:absolute; top:0; left:0; right:0; height:3px; background:var(--kc, var(--blue)); } */
@@ -239,6 +244,15 @@
             <div class="prog">
                 <div class="prog-fill" style="width:{{ min(100,round($overallKpis['total_achieved']/$overallKpis['total_target']*100)) }}%"></div>
             </div>
+            @endif
+        </div>
+        <div class="kpi-card glass" style="--kc:var(--red)">
+            <div class="kpi-eyebrow">Outstanding Balance</div>
+            <div class="kpi-value">{{ number_format($overallKpis['outstanding_balance'] ?? 0) }}</div>
+            <div class="kpi-sub">LE across all enrollments</div>
+            <div class="kpi-out">{{ $overallKpis['overdue_installments'] ?? 0 }} overdue {{ \Illuminate\Support\Str::plural('installment', $overallKpis['overdue_installments'] ?? 0) }}</div>
+            @if($outstandingLink)
+            <a href="{{ $outstandingLink }}" class="kpi-link">View →</a>
             @endif
         </div>
         <div class="kpi-card glass" style="--kc:var(--orange)">
