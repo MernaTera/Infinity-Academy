@@ -292,6 +292,7 @@
                         <th>CS Employee</th>
                         <th>Monthly Target</th>
                         <th>Achieved</th>
+                        @if($withOutstanding)<th>Outstanding</th>@endif
                         <th>Remaining</th>
                         <th>Achievement</th>
                         <th>Registrations</th>
@@ -333,6 +334,12 @@
                             <span class="money money-green">{{ number_format($row['achieved']) }}</span>
                             <span style="font-size:10px;color:var(--faint);margin-left:2px;">LE</span>
                         </td>
+                        @if($withOutstanding)
+                        <td>
+                            <span class="money" style="color:var(--purple);">{{ number_format($row['outstanding']) }}</span>
+                            <span style="font-size:10px;color:var(--faint);margin-left:2px;">LE</span>
+                        </td>
+                        @endif
                         <td>
                             @if($row['remaining'] !== null)
                             <span class="money {{ $row['remaining'] > 0 ? 'money-orange' : 'money-green' }}">
@@ -365,7 +372,7 @@
                     </tr>
                     @empty
                     <tr>
-                        <td colspan="10" style="text-align:center;padding:40px;color:var(--faint);font-size:13px;">
+                        <td colspan="{{ $withOutstanding ? 11 : 10 }}" style="text-align:center;padding:40px;color:var(--faint);font-size:13px;">
                             No CS employees found.
                         </td>
                     </tr>
@@ -383,6 +390,12 @@
                             <span class="money money-green">{{ number_format($rows->sum('achieved')) }}</span>
                             <span style="font-size:10px;color:var(--faint);margin-left:2px;">LE</span>
                         </td>
+                        @if($withOutstanding)
+                        <td>
+                            <span class="money" style="color:var(--purple);">{{ number_format($rows->sum('outstanding')) }}</span>
+                            <span style="font-size:10px;color:var(--faint);margin-left:2px;">LE</span>
+                        </td>
+                        @endif
                         <td colspan="3"></td>
                         <td style="text-align:center;font-family:'Bebas Neue',sans-serif;font-size:16px;color:var(--text);">{{ $rows->sum('total_leads') }}</td>
                         <td></td>
@@ -433,6 +446,12 @@
                     <div class="cs-detail-stat-label">Calls Made</div>
                     <div class="cs-detail-stat-val" style="color:var(--blue);">{{ $row['calls_made'] ?? 0 }}</div>
                 </div>
+                @if($withOutstanding)
+                <div class="cs-detail-stat">
+                    <div class="cs-detail-stat-label">Outstanding</div>
+                    <div class="cs-detail-stat-val" style="color:var(--purple);">{{ number_format($row['outstanding']) }}</div>
+                </div>
+                @endif
             </div>
             <div class="cs-detail-prog">
                 <div class="cs-detail-prog-label">
