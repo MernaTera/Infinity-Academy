@@ -30,6 +30,13 @@ class HandleSessionExpiry
                     $request->session()->regenerateToken();
                     return redirect()->to(route('login') . '?deactivated=1');
                 }
+                if ($user->branchIsInactive()) {
+                    Auth::logout();
+                    $request->session()->invalidate();
+                    $request->session()->regenerateToken();
+                    return redirect()->route('login')
+                        ->withErrors(['email' => 'Your branch is currently inactive. Please contact your administrator.']);
+                }
             }
         }
 

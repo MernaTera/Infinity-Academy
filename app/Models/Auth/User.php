@@ -61,6 +61,20 @@ class User extends Authenticatable
     }
 
     public function isAdmin(): bool    { return $this->hasRole('Admin'); }
+
+    public function branchIsInactive(): bool
+    {
+        if ($this->isAdmin()) {
+            return false;
+        }
+
+        return \Illuminate\Support\Facades\DB::table('employee')
+            ->join('branch', 'branch.branch_id', '=', 'employee.branch_id')
+            ->where('employee.user_id', $this->id)
+            ->where('branch.is_active', false)
+            ->exists();
+    }
+
     public function isCS(): bool       { return $this->hasRole('Customer Service'); }
     public function isCsLeader(): bool { return $this->hasRole('CS Leader'); }
     public function isSC(): bool       { return $this->hasRole('Student Care'); }

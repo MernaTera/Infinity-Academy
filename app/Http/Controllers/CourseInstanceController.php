@@ -83,7 +83,7 @@ class CourseInstanceController extends Controller
         $templates = CourseTemplate::all();
         $teachers  = Teacher::whereHas('employee')->with('employee')->get();
         $patches   = Patch::whereIn('status', ['Active', 'Upcoming'])->get();
-        $branches  = Branch::all();
+        $branches  = Branch::where('is_active', true)->orderBy('name')->get();
         $rooms     = Room::all();
 
         return view('student-care.course-instances.index', compact(
@@ -452,7 +452,7 @@ class CourseInstanceController extends Controller
             'sublevel_id'        => 'nullable|exists:sublevel,sublevel_id',
             'patch_id'           => 'required|exists:patch,patch_id',
             'teacher_id'         => 'required|exists:teacher,teacher_id',
-            'branch_id'          => 'required|exists:branch,branch_id',
+            'branch_id'          => ['required', \Illuminate\Validation\Rule::exists('branch', 'branch_id')->where(fn($q) => $q->where('is_active', true)->orWhere('branch_id', $instance->branch_id))],
             'room_id'            => 'nullable|exists:room,room_id',
             'capacity'           => 'required|integer|min:1',
             'delivery_mood'      => 'required|in:Online,Offline',

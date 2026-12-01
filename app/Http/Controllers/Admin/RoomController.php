@@ -21,7 +21,7 @@ class RoomController extends Controller
             ->orderBy('name')
             ->get();
 
-        $branches = Branch::orderBy('name')->get();
+        $branches = Branch::where('is_active', true)->orderBy('name')->get();
 
         $stats = [
             'total'   => $rooms->count(),

@@ -35,6 +35,12 @@ class AuthenticatedSessionController extends Controller
                 ->withInput($request->only('email'));
         }
 
+        if ($user->branchIsInactive()) {
+            return back()
+                ->withErrors(['email' => 'Your branch is currently inactive. Please contact your administrator.'])
+                ->withInput($request->only('email'));
+        }
+
         if ($user->isLocked()) {
             $remaining = now()->diffInMinutes($user->locked_until, false);
             return back()

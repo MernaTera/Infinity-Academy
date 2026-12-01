@@ -32,7 +32,11 @@ class AttendanceReminders extends Command
             ->where('status', 'Scheduled')
             ->where('start_time', '<=', $now->format('H:i:s'))
             ->where('start_time', '>=', $now->copy()->subHours(3)->isSameDay($now) ? $now->copy()->subHours(3)->format('H:i:s') : '00:00:00')
-            ->whereHas('courseInstance', fn($q) => $q->withoutGlobalScopes()->whereIn('status', ['Active', 'Upcoming']))
+            ->whereHas('courseInstance', fn($q) => $q->withoutGlobalScopes()
+                ->whereIn('status', ['Active', 'Upcoming'])
+                ->whereNotExists(fn($b) => $b->selectRaw('1')->from('branch')
+                    ->whereColumn('branch.branch_id', 'course_instance.branch_id')
+                    ->where('branch.is_active', false)))
             ->whereDoesntHave('attendances')
             ->get();
 

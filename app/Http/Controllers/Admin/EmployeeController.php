@@ -64,7 +64,7 @@ class EmployeeController extends Controller
     public function create()
     {
         $roles         = Role::where('role_name', '!=', 'Student')->get();
-        $branches      = Branch::all();
+        $branches      = Branch::where('is_active', true)->orderBy('name')->get();
         $englishLevels = EnglishLevel::all();
         $patches       = Patch::whereIn('status', ['Active', 'Upcoming'])->get();
         $contractTypes = \App\Models\HR\ContractType::where('is_active', true)->get();
@@ -87,7 +87,7 @@ public function store(Request $request)
             'email'            => 'required|email|unique:users,email',
             'password'         => 'required|min:8',
             'role_id'          => 'required|exists:role,role_id',
-            'branch_id'        => 'required|exists:branch,branch_id',
+            'branch_id'        => 'required|exists:branch,branch_id,is_active,1',
             'salary'           => 'nullable|numeric|min:0',
             'work_start_time'  => 'nullable|date_format:H:i',
             'work_end_time'    => 'nullable|date_format:H:i',
@@ -292,7 +292,7 @@ public function store(Request $request)
         }
         $request->validate([
             'salary'    => 'nullable|numeric|min:0',
-            'branch_id' => 'required|exists:branch,branch_id',
+            'branch_id' => ['required', \Illuminate\Validation\Rule::exists('branch', 'branch_id')->where(fn($q) => $q->where('is_active', true)->orWhere('branch_id', $employee->branch_id))],
             'status'    => 'required|in:Active,Inactive',
         ]);
 

@@ -336,8 +336,8 @@
                 <div style="display:flex;flex-direction:column;gap:5px;margin-bottom:12px">
                     <label style="font-size:9px;letter-spacing:2px;text-transform:uppercase;color:#5A6A85">Branch *</label>
                     <select name="branch_id" id="edit_patch_branch" style="padding:10px 12px;border:1px solid rgba(27,79,168,0.12);border-radius:10px;font-family:'DM Sans',sans-serif;font-size:13px;color:#16233F;background:rgba(255,255,255,0.7);outline:none;width:100%;box-sizing:border-box" required>
-                        @foreach($branches as $b)
-                        <option value="{{ $b->branch_id }}">{{ $b->name }}</option>
+                        @foreach($allBranches as $b)
+                        <option value="{{ $b->branch_id }}" data-inactive="{{ $b->is_active ? 0 : 1 }}">{{ $b->name }}{{ $b->is_active ? '' : ' (Inactive)' }}</option>
                         @endforeach
                     </select>
                 </div>
@@ -364,7 +364,11 @@
 function openEditPatch(id, name, branchId, startDate, endDate) {
     document.getElementById('editPatchForm').action = `/admin/patches/${id}`;
     document.getElementById('edit_patch_name').value   = name;
-    document.getElementById('edit_patch_branch').value = branchId;
+    const branchSelect = document.getElementById('edit_patch_branch');
+    Array.from(branchSelect.options).forEach(o => {
+        o.hidden = o.dataset.inactive === '1' && String(o.value) !== String(branchId);
+    });
+    branchSelect.value = branchId;
     document.getElementById('edit_patch_start').value  = startDate;
     document.getElementById('edit_patch_end').value    = endDate;
     document.getElementById('editPatchModal').style.display = 'flex';

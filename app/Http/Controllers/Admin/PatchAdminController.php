@@ -32,7 +32,8 @@ class PatchAdminController extends Controller
             ->get();
         $timeSlots  = TimeSlot::where('is_active', true)->get();
         $breakSlots = BreakSlot::where('is_active', true)->get();
-        $branches   = Branch::all();
+        $branches   = Branch::where('is_active', true)->orderBy('name')->get();
+        $allBranches = Branch::orderByDesc('is_active')->orderBy('name')->get();
         
         $stats = [
             'total'    => $patches->count(),
@@ -42,7 +43,7 @@ class PatchAdminController extends Controller
         ];
 
         return view('admin.patches.index', compact(
-            'patches', 'stats', 'timeSlots', 'breakSlots', 'branches'
+            'patches', 'stats', 'timeSlots', 'breakSlots', 'branches', 'allBranches'
         ));
     }
 
@@ -50,7 +51,7 @@ class PatchAdminController extends Controller
     {
         $request->validate([
             'name'       => ['required', 'string', 'max:100', Rule::unique('patch', 'name')->where('branch_id', $request->branch_id)],
-            'branch_id'  => 'required|exists:branch,branch_id',
+            'branch_id'  => 'required|exists:branch,branch_id,is_active,1',
             'start_date' => 'required|date',
             'end_date'   => 'required|date|after:start_date',
         ]);
@@ -98,7 +99,7 @@ class PatchAdminController extends Controller
 
         $request->validate([
             'name'       => ['required', 'string', 'max:100', Rule::unique('patch', 'name')->where('branch_id', $request->branch_id)->ignore($id, 'patch_id')],
-            'branch_id'  => 'required|exists:branch,branch_id',
+            'branch_id'  => ['required', Rule::exists('branch', 'branch_id')->where(fn($q) => $q->where('is_active', true)->orWhere('branch_id', $patch->branch_id))],
             'start_date' => 'required|date',
             'end_date'   => 'required|date|after:start_date',
         ]);

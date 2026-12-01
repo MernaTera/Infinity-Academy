@@ -14,10 +14,19 @@ class BranchAdminController extends Controller
         $branches = Branch::withCount([
                 'employees'       => fn($q) => $q->withoutGlobalScope('branch'),
                 'courseInstances' => fn($q) => $q->withoutGlobalScope('branch'),
+                'courseInstances as active_courses_count' => fn($q) => $q->withoutGlobalScope('branch')->where('status', 'Active'),
             ])
             ->orderByDesc('is_active')
             ->orderBy('name')
             ->get();
+
+        $activeStudents = \App\Models\Enrollment\Enrollment::withoutGlobalScope('branch')
+            ->whereIn('status', ['Active', 'Restricted', 'Waiting'])
+            ->selectRaw('branch_id, COUNT(*) as total')
+            ->groupBy('branch_id')
+            ->pluck('total', 'branch_id');
+
+        $branches->each(fn($b) => $b->setAttribute('active_students_count', (int) ($activeStudents[$b->branch_id] ?? 0)));
 
         return view('admin.branches.index', compact('branches'));
     }

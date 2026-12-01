@@ -175,7 +175,7 @@
                                 </button>
 
                                 <button class="btn {{ $branch->is_active ? 'btn-warn' : 'btn-success' }}"
-                                    onclick="openToggle({{ $branch->branch_id }}, '{{ addslashes($branch->name) }}', {{ $branch->is_active ? 'true' : 'false' }})">
+                                    onclick="openToggle({{ $branch->branch_id }}, '{{ addslashes($branch->name) }}', {{ $branch->is_active ? 'true' : 'false' }}, {{ (int) $branch->active_courses_count }}, {{ (int) $branch->active_students_count }})">
                                     {{ $branch->is_active ? 'Deactivate' : 'Activate' }}
                                 </button>
 
@@ -363,13 +363,17 @@ function openEdit(id, name, code, address, phone) {
     openModal('editModal');
 }
 
-function openToggle(id, name, isActive) {
+function openToggle(id, name, isActive, activeCourses, activeStudents) {
     document.getElementById('toggleForm').action = `/admin/branches/${id}/toggle`;
     document.getElementById('toggleBranchName').textContent = name;
     document.getElementById('toggleModalTitle').textContent = isActive ? 'Deactivate Branch' : 'Activate Branch';
+    let running = '';
+    if (isActive && (activeCourses > 0 || activeStudents > 0)) {
+        running = `<br><br><strong>This branch is still running:</strong> ${activeCourses} active course${activeCourses === 1 ? '' : 's'} and ${activeStudents} active student${activeStudents === 1 ? '' : 's'}.`;
+    }
     document.getElementById('toggleWarning').innerHTML = isActive
-        ? '<strong>⚠ Deactivating this branch</strong> will not remove any data but will mark it as inactive.'
-        : '<strong>✓ Activating this branch</strong> will make it available again across the system.';
+        ? '<strong>⚠ Deactivating this branch</strong> will not remove any data. Its staff (except admins) will not be able to log in, and it will be hidden when adding new employees, courses and batches.' + running
+        : '<strong>✓ Activating this branch</strong> will make it available again and its employees can log in.';
     document.getElementById('toggleSubmitBtn').textContent = isActive ? 'Deactivate' : 'Activate';
     document.getElementById('togglePass').value = '';
     openModal('toggleModal');
