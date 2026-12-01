@@ -202,7 +202,7 @@ class TeacherController extends Controller
         [, $teacher] = $this->resolveTeacher();
 
         $activeCourses = \App\Models\Academic\CourseInstance::with([
-            'courseTemplate', 'level', 'sublevel', 'patch',
+            'courseTemplate', 'level', 'sublevel', 'patch', 'room',
             'instanceSchedules.timeSlot', 'sessions', 'enrollments',
         ])
         ->where('teacher_id', $teacher->teacher_id)
@@ -223,7 +223,14 @@ class TeacherController extends Controller
             'students'  => $activeCourses->sum(fn($i) => $i->enrollments->count()),
         ];
 
-        return view('teacher.courses', compact('activeCourses', 'completedCourses', 'stats'));
+        $todaySessionIds = $activeCourses->flatMap(fn($i) => $i->sessions)
+            ->filter(fn($s) => $s->status !== 'Cancelled' && $s->session_date && Carbon::parse($s->session_date)->isToday())
+            ->pluck('course_session_id');
+        $attendanceTaken = $todaySessionIds->isEmpty() ? [] :
+            \App\Models\Attendance\Attendance::whereIn('course_session_id', $todaySessionIds)
+                ->distinct()->pluck('course_session_id')->map(fn($v) => (int) $v)->flip()->all();
+
+        return view('teacher.courses', compact('activeCourses', 'completedCourses', 'stats', 'attendanceTaken'));
     }
 
     public function pendingApprovals()
@@ -455,12 +462,11 @@ class TeacherController extends Controller
                 ->with('error', 'That course is no longer available.');
         }
 
-        $todaySession = $instance->sessions->first(function ($s) {
+        $todaySession = $instance->sessions->first(function ($s) use ($instance) {
             if ($s->status !== 'Scheduled') return false;
             if (!Carbon::parse($s->session_date)->isToday()) return false;
-            $start    = Carbon::parse($s->start_time);
-            $deadline = $start->copy()->addMinutes(20);
-            return now()->between($start, $deadline);
+            if ($instance->type === 'Private') return false;
+            return \App\Support\AttendanceWindow::isOpen($s);
         });
 
         $totalSessions     = $instance->sessions->count();

@@ -1,4 +1,4 @@
-@extends('student-care.layouts.app')
+@extends($layout ?? 'student-care.layouts.app')
 @section('title', 'Attendance')
 
 @section('content')
@@ -10,6 +10,8 @@
 :root{--blue:#1B4FA8;--blue-2:#2D6FDB;--blue-l:rgba(27,79,168,0.08);--orange:#F5911E;--orange-dk:#C47010;--orange-l:rgba(245,145,30,0.08);--green:#059669;--green-dk:#15803D;--green-l:rgba(5,150,105,0.08);--red:#DC2626;--red-l:rgba(220,38,38,0.06);--purple:#7F77DD;--text:#16233F;--muted:#5A6A85;--faint:#93A3BC;--card:rgba(255,255,255,0.5);--border:rgba(255,255,255,0.6);--glass-sh:0 8px 30px rgba(23,45,90,0.07);--bg:#F8F6F2;}
 *{box-sizing:border-box;}
 .att-page{min-height:100vh;font-family:'DM Sans',sans-serif;color:var(--text);}
+.att-page.is-admin{padding:40px 32px;}
+@media(max-width:768px){.att-page.is-admin{padding:20px 14px;}}
 .page-eyebrow{font-size:12px;letter-spacing:3px;text-transform:uppercase;color:var(--blue);font-weight:600;margin-bottom:7px;}
 .page-title{font-family:'Bebas Neue',sans-serif;font-size:40px;letter-spacing:2px;color:var(--text);margin:0;line-height:0.95;}
 .page-header{display:flex;align-items:flex-end;justify-content:space-between;margin-bottom:22px;padding-bottom:18px;border-bottom:1px solid rgba(27,79,168,0.1);flex-wrap:wrap;gap:12px;}
@@ -68,6 +70,13 @@
 .toggle-btn.absent{color:var(--red);}
 .toggle-btn.absent.active{background:var(--red);color:#fff;}
 .toggle-divider{width:1px;background:rgba(27,79,168,0.2);}
+.toggle-btn.excused{color:var(--muted);}
+.toggle-btn.excused.active{background:var(--muted);color:#fff;}
+.badge-excused{background:rgba(90,106,133,0.08);color:var(--muted);border-color:rgba(90,106,133,0.22);}
+.stat-excused{background:rgba(90,106,133,0.08);color:var(--muted);border-color:rgba(90,106,133,0.22);}
+.banner-late{background:linear-gradient(90deg,rgba(220,38,38,0.12),rgba(220,38,38,0.03));border-color:rgba(220,38,38,0.35);color:var(--red);font-weight:600;}
+.abs-note{font-size:10px;color:var(--muted);margin-top:3px;}
+.abs-note.is-paid{color:var(--red);}
 
 .att-badge{display:inline-flex;align-items:center;gap:5px;padding:7px 14px;border-radius:20px;font-size:10px;letter-spacing:1.5px;text-transform:uppercase;font-weight:600;border:1px solid;}
 .badge-present{background:rgba(5,150,105,0.08);color:var(--green-dk);border-color:rgba(21,128,61,0.22);}
@@ -93,14 +102,14 @@
 @media(max-width:480px){.page-header{flex-direction:column;align-items:flex-start;}}
 </style>
 
-<div class="att-page">
+<div class="att-page {{ !empty($isAdmin) ? 'is-admin' : '' }}">
 
     <div class="page-header">
         <div>
-            <div class="page-eyebrow">Student Care — Attendance</div>
-            <h1 class="page-title">View Attendance</h1>
+            <div class="page-eyebrow">{{ $eyebrow ?? 'Student Care — Attendance' }}</div>
+            <h1 class="page-title">{{ $canRecord ? 'Take Attendance' : 'View Attendance' }}</h1>
         </div>
-        <a href="{{ route('student-care.instances.show', $session->courseInstance->course_instance_id) }}" class="btn-back">
+        <a href="{{ $backUrl }}" class="btn-back">
             <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M19 12H5M12 19l-7-7 7-7"/></svg>
             Back to Instance
         </a>
@@ -156,27 +165,66 @@
         </div>
     </div>
 
-    @if($isCompleted)
-    <div class="banner banner-done">
-        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="20 6 9 17 4 12"/></svg>
-        Attendance saved.
-        @if($isOpen) Teacher can still update attendance during session time. @endif
+    @if($teacherLate)
+    <div class="banner banner-late">
+        <div class="banner-dot"></div>
+        @if(now()->lt(\App\Support\AttendanceWindow::deadline($session)))
+            Alert: the teacher hasn't taken attendance yet — {{ (int) \App\Support\AttendanceWindow::start($session)->diffInMinutes(now()) }} min since the session started. The window closes at {{ \App\Support\AttendanceWindow::deadline($session)->format('g:i A') }}.
+        @else
+            The teacher didn't take attendance for this session — the window closed at {{ \App\Support\AttendanceWindow::deadline($session)->format('g:i A') }}{{ \Carbon\Carbon::parse($session->session_date)->isToday() ? '' : ' on ' . \Carbon\Carbon::parse($session->session_date)->format('d M') }}.
+        @endif
     </div>
-    @elseif($isFuture)
+    @endif
+    @if($isAdmin)
+    <div class="banner banner-open">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
+        @if($canRecord)
+            Admin override — you can take or change this attendance at any time. Hours and absence rules are recalculated on save.
+        @else
+            Admin override — available once the session has started.
+        @endif
+    </div>
+    @elseif($isPrivate)
+    <div class="banner banner-open">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>
+        @if($canRecord)
+            Private session — Student Care takes the attendance. Excused skips the session: no hours deducted and it does not count as an absence.
+        @else
+            Private session — Student Care can take the attendance once the session starts.
+        @endif
+    </div>
+    @endif
+    @php
+        $hasAnyAttendance = !empty(array_filter($existingAttendance));
+        $sessionEnded = $isCompleted || $isPast
+            || (\Carbon\Carbon::parse($session->session_date)->isToday() && now()->format('H:i') > \Carbon\Carbon::parse($session->end_time)->format('H:i'));
+    @endphp
+    @if($isFuture)
     <div class="banner banner-future">
         <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
         Session hasn't started yet — {{ \Carbon\Carbon::parse($session->session_date)->diffForHumans() }}
     </div>
-    @elseif($isOpen)
+    @elseif($isOpen && !$isCompleted)
     <div class="banner banner-open">
         <div class="banner-dot"></div>
-        Attendance window is open — session ends at {{ \Carbon\Carbon::parse($session->end_time)->format('g:i A') }}
+        Session in progress — ends at {{ \Carbon\Carbon::parse($session->end_time)->format('g:i A') }}
     </div>
-    @elseif($isPast)
-    <div class="banner banner-closed">
-        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
-        Session has ended. Attendance window is closed.
-    </div>
+    @elseif($sessionEnded)
+        @if($hasAnyAttendance)
+        <div class="banner banner-done">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="20 6 9 17 4 12"/></svg>
+            Session ended — attendance recorded.@if($canRecord) You can still change it.@endif
+        </div>
+        @else
+        <div class="banner banner-closed">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
+            @if($canRecord)
+                Session ended — attendance was not taken. You can record it now.
+            @else
+                Session has ended. Attendance was not taken.
+            @endif
+        </div>
+        @endif
     @else
     <div class="banner banner-future">
         Session is today but not started yet.
@@ -184,12 +232,13 @@
     @endif
 
     @php
-        $enrollments    = $session->courseInstance->enrollments;
+        $enrollments    = $sheetEnrollments ?? $session->courseInstance->enrollments;
         $presentCount   = collect($existingAttendance)->filter(fn($s) => $s === 'Present')->count();
         $absentCount    = collect($existingAttendance)->filter(fn($s) => $s === 'Absent')->count();
+        $excusedCount   = collect($existingAttendance)->filter(fn($s) => $s === 'Excused')->count();
         $restrictedCount= $enrollments->where('status','Restricted')->count();
         $total          = $enrollments->count();
-        $markedCount    = $presentCount + $absentCount;
+        $markedCount    = $presentCount + $absentCount + $excusedCount;
         $progressPct    = $total > 0 ? round(($markedCount / $total) * 100) : 0;
     @endphp
 
@@ -214,6 +263,11 @@
             <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
             Absent: <strong id="countAbsent">{{ $absentCount }}</strong>
         </div>
+        @if($excusedCount > 0)
+        <div class="stat-chip stat-excused">
+            Excused: <strong>{{ $excusedCount }}</strong>
+        </div>
+        @endif
         @if($restrictedCount > 0)
         <div class="stat-chip stat-restricted">
             Restricted: <strong>{{ $restrictedCount }}</strong>
@@ -237,7 +291,12 @@
             @endif
         </div>
 
+        @if($canRecord)
+        <form method="POST" action="{{ $formAction }}" id="attForm">
+        @csrf
+        @else
         <div id="attForm">
+        @endif
 
             @forelse($enrollments as $i => $enrollment)
             @php
@@ -259,12 +318,54 @@
                         @if($isRestricted)
                         <span style="color:var(--purple);margin-left:8px;letter-spacing:1px;text-transform:uppercase;font-size:9px;">🔒 Restricted</span>
                         @endif
+                        @if(isset($finishedNotes[$enrollment->enrollment_id]))
+                        <span style="color:var(--muted);margin-left:8px;letter-spacing:1px;text-transform:uppercase;font-size:9px;">{{ $finishedNotes[$enrollment->enrollment_id] }}</span>
+                        @endif
                     </div>
                 </div>
 
-                @if($isRestricted)
+                @if($canRecord && in_array($enrollment->enrollment_id, $editableIds))
+                    @php
+                        $cur  = $existing ?? 'Present';
+                        if ($cur === 'Excused' && !$allowExcused) $cur = 'Present';
+                        $used = $priorAbsences[$enrollment->enrollment_id] ?? 0;
+                    @endphp
+                    <div style="display:flex;flex-direction:column;align-items:flex-end;">
+                        <div class="toggle-wrap" data-enr="{{ $enrollment->enrollment_id }}">
+                            <button type="button" class="toggle-btn present {{ $cur === 'Present' ? 'active' : '' }}" onclick="setAtt({{ $enrollment->enrollment_id }}, 'Present', this)">✓ Present</button>
+                            <div class="toggle-divider"></div>
+                            <button type="button" class="toggle-btn absent {{ $cur === 'Absent' ? 'active' : '' }}" onclick="setAtt({{ $enrollment->enrollment_id }}, 'Absent', this)">✕ Absent</button>
+                            @if($allowExcused)
+                            <div class="toggle-divider"></div>
+                            <button type="button" class="toggle-btn excused {{ $cur === 'Excused' ? 'active' : '' }}" onclick="setAtt({{ $enrollment->enrollment_id }}, 'Excused', this)">↷ Excused</button>
+                            @endif
+                        </div>
+                        <input type="hidden" name="attendance[{{ $enrollment->enrollment_id }}]" id="att_{{ $enrollment->enrollment_id }}" value="{{ $cur }}">
+                        @if($isPrivate)
+                        <div class="abs-note {{ $used >= $freeAbsences ? 'is-paid' : '' }}">
+                            @if($used >= $freeAbsences)
+                                Free absences used ({{ $used }}/{{ $freeAbsences }}) — an absence now deducts hours
+                            @else
+                                Free absences: {{ $used }}/{{ $freeAbsences }} used
+                            @endif
+                            · {{ rtrim(rtrim(number_format((float) $enrollment->hours_remaining, 2), '0'), '.') }}h left
+                        </div>
+                        @else
+                        <div class="abs-note {{ $used + 1 >= $freeAbsences ? 'is-paid' : '' }}">
+                            @if(isset($finishedNotes[$enrollment->enrollment_id]))
+                                Absences in this course: {{ $used }}
+                            @elseif($enrollment->status === 'Cancelled')
+                                Cancelled after {{ $used + 1 }} absences — marking Present restores the student
+                            @else
+                                Other absences: {{ $used }} · {{ $freeAbsences }} absences cancel the student
+                            @endif
+                        </div>
+                        @endif
+                    </div>
+                @elseif($isRestricted)
                     <span class="att-badge badge-restricted">🔒 Restricted</span>
-
+                @elseif($existing === 'Excused')
+                    <span class="att-badge badge-excused">↷ Excused</span>
                 @elseif($existing === 'Present')
                     <span class="att-badge badge-present">✓ Present</span>
                 @elseif($existing === 'Absent')
@@ -279,10 +380,25 @@
                 No students enrolled in this course.
             </div>
             @endforelse
-
+        @if($canRecord)
+            <div class="att-footer">
+                <div style="font-size:11px;color:var(--muted);">You can update this attendance later if needed.</div>
+                <button type="submit" class="btn-save"><span>Save Attendance</span></button>
+            </div>
+        </form>
+        @else
         </div>
+        @endif
     </div>
 
 </div>
+<script>
+function setAtt(id, status, btn) {
+    const input = document.getElementById('att_' + id);
+    if (input) input.value = status;
+    btn.closest('.toggle-wrap').querySelectorAll('.toggle-btn').forEach(b => b.classList.remove('active'));
+    btn.classList.add('active');
+}
+</script>
 
 @endsection

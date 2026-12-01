@@ -46,6 +46,32 @@ class CourseInstanceController extends Controller
 
         $active    = CourseInstance::with($with)->where('status', 'Active')
                         ->orderBy('start_date')->get();
+
+        $todaySessionIds = $active->flatMap(fn($i) => $i->sessions)
+            ->filter(fn($s) => $s->session_date && \Carbon\Carbon::parse($s->session_date)->isToday())
+            ->pluck('course_session_id');
+        $missingPrivateAttendance = \App\Models\Academic\CourseSession::with(['courseInstance.courseTemplate', 'courseInstance.teacher.employee'])
+            ->whereHas('courseInstance', fn($q) => $q->where('type', 'Private')->whereIn('status', ['Active', 'Completed']))
+            ->where(function ($q) {
+                $q->whereHas('courseInstance.enrollments', fn($e) => $e->whereIn('status', ['Active', 'Restricted', 'Completed']))
+                  ->orWhereHas('courseInstance.sessions.attendances');
+            })
+            ->where('status', '!=', 'Cancelled')
+            ->whereDate('session_date', '>=', today()->subDays(30))
+            ->where(function ($q) {
+                $q->whereDate('session_date', '<', today())
+                  ->orWhere(fn($q2) => $q2->whereDate('session_date', today())->where('end_time', '<=', now()->format('H:i:s')));
+            })
+            ->whereDoesntHave('attendances')
+            ->orderBy('session_date')->orderBy('start_time')
+            ->limit(30)
+            ->get()
+            ->filter(fn($s) => \App\Services\AttendanceService::hasStudentsToMark($s))
+            ->values();
+
+        $attendanceTaken = $todaySessionIds->isEmpty() ? [] :
+            \App\Models\Attendance\Attendance::whereIn('course_session_id', $todaySessionIds)
+                ->distinct()->pluck('course_session_id')->map(fn($v) => (int) $v)->flip()->all();
         $pending   = CourseInstance::with($with)->where('status', 'Upcoming')
                         ->orderBy('start_date')->get();
         [$upcoming, $nextPatch] = $pending->partition(
@@ -61,7 +87,7 @@ class CourseInstanceController extends Controller
         $rooms     = Room::all();
 
         return view('student-care.course-instances.index', compact(
-            'active','upcoming','nextPatch','completed','templates','teachers','patches','branches','rooms'
+            'active','upcoming','nextPatch','completed','templates','teachers','patches','branches','rooms','attendanceTaken','missingPrivateAttendance'
         ));
     }
 

@@ -26,6 +26,18 @@
 
     #liveAlerts { display:flex; flex-direction:column; gap:10px; margin-bottom:18px; }
     #liveAlerts:empty { display:none; }
+    .missed-card { background:linear-gradient(90deg,rgba(220,38,38,0.08),rgba(255,255,255,0.55)); border:1px solid rgba(220,38,38,0.35); border-radius:16px; padding:14px 18px; margin-bottom:18px; box-shadow:var(--glass-sh); }
+    .missed-head { display:flex; align-items:center; gap:12px; margin-bottom:10px; }
+    .missed-dot { width:12px; height:12px; border-radius:50%; background:#DC2626; flex-shrink:0; box-shadow:0 0 0 4px rgba(220,38,38,0.15); }
+    .missed-title { font-size:13px; font-weight:700; color:#DC2626; }
+    .missed-sub { font-size:11px; color:var(--muted); margin-top:2px; }
+    .missed-scroll { max-height:260px; overflow:auto; }
+    .missed-tbl { width:100%; border-collapse:collapse; font-size:12px; }
+    .missed-tbl th { text-align:left; font-size:9px; letter-spacing:1.5px; text-transform:uppercase; color:var(--muted); font-weight:600; padding:6px 8px; border-bottom:1px solid rgba(220,38,38,0.15); }
+    .missed-tbl td { padding:8px; border-bottom:1px solid rgba(27,79,168,0.06); color:var(--text); }
+    .missed-tbl tr:last-child td { border-bottom:none; }
+    .missed-go { font-size:9px; letter-spacing:1.5px; text-transform:uppercase; padding:6px 12px; border-radius:10px; text-decoration:none; background:#DC2626; color:#fff; font-weight:700; white-space:nowrap; }
+    .missed-go:hover { background:#B91C1C; color:#fff; text-decoration:none; }
     .live-alert { display:flex; align-items:center; gap:14px; padding:13px 18px; border-radius:16px; border:1px solid; animation:alertIn .4s cubic-bezier(.16,1,.3,1) both; box-shadow:var(--glass-sh); -webkit-backdrop-filter:blur(16px); backdrop-filter:blur(16px); }
     .live-alert.is-soon { background:linear-gradient(90deg,rgba(245,145,30,0.14),rgba(255,255,255,0.5)); border-color:rgba(245,145,30,0.35); }
     .live-alert.is-live { background:linear-gradient(90deg,rgba(21,128,61,0.14),rgba(255,255,255,0.5)); border-color:rgba(21,128,61,0.35); }
@@ -164,6 +176,37 @@
 
     <div id="liveAlerts"></div>
 
+    @if($missedAttendance->isNotEmpty())
+    <div class="missed-card">
+        <div class="missed-head">
+            <span class="missed-dot"></span>
+            <div>
+                <div class="missed-title">Attendance not taken — {{ $missedAttendance->count() }} {{ Str::plural('session', $missedAttendance->count()) }}</div>
+                <div class="missed-sub">Current patch · the {{ \App\Support\AttendanceWindow::MINUTES }}-minute window passed and no attendance was recorded</div>
+            </div>
+        </div>
+        <div class="missed-scroll">
+            <table class="missed-tbl">
+                <thead>
+                    <tr><th>Course</th><th>Type</th><th>Teacher</th><th>Date</th><th>Time</th><th></th></tr>
+                </thead>
+                <tbody>
+                    @foreach($missedAttendance as $ms)
+                    <tr>
+                        <td><strong>{{ $ms->courseInstance?->courseTemplate?->name ?? 'Course' }}</strong> <span style="color:var(--muted)">#{{ $ms->course_instance_id }}</span></td>
+                        <td>{{ $ms->courseInstance?->type }}</td>
+                        <td>{{ $ms->teacher?->employee?->full_name ?? $ms->courseInstance?->teacher?->employee?->full_name ?? '—' }}</td>
+                        <td>{{ \Carbon\Carbon::parse($ms->session_date)->format('D d M') }}</td>
+                        <td>{{ \Carbon\Carbon::parse($ms->start_time)->format('g:i A') }}</td>
+                        <td style="text-align:right"><a class="missed-go" href="{{ route('admin.attendance.show', $ms->course_session_id) }}">Take Action</a></td>
+                    </tr>
+                    @endforeach
+                </tbody>
+            </table>
+        </div>
+    </div>
+    @endif
+
     <div class="ci-tabs">
         <button class="ci-tab active" data-tab="active" onclick="switchTab('active')">
             Active <span class="tab-count">{{ $active->count() }}</span>
@@ -270,6 +313,14 @@
 
 </div>
 
+@include('partials.live-attendance', ['liveConfig' => [
+    'role'           => 'admin',
+    'cardSelector'   => '.ci-card[data-context="active"]',
+    'liveUrl'        => route('admin.attendance.live'),
+    'showBase'       => url('/admin/course-instances'),
+    'attendanceBase' => url('/admin/attendance'),
+    'alertAfter'     => \App\Support\AttendanceWindow::ALERT_AFTER_MINUTES,
+]])
 <script>
 const CI_SHOW_BASE = @json(url('/admin/course-instances'));
 
@@ -297,103 +348,19 @@ function applyFilters() {
     renderHourBar(passes);
 }
 
-function refreshLive() {
-    const now  = new Date();
-    const soonEdge = new Date(now.getTime() + 30 * 60000);
-    const items = [];
-
-    document.querySelectorAll('.ci-card[data-context="active"]').forEach(card => {
-        let sessions = [];
-        try { sessions = JSON.parse(card.dataset.sessions || '[]'); } catch(e){}
-        let state = null, mins = 0;
-        for (const sess of sessions) {
-            const s = new Date(sess.s), e = new Date(sess.e);
-            if (now >= s && now <= e) { state = 'live'; mins = Math.max(0, Math.round((e - now) / 60000)); break; }
-            if (now < s && s <= soonEdge) { state = 'soon'; mins = Math.max(0, Math.round((s - now) / 60000)); }
-        }
-        card.classList.toggle('ci-live', state === 'live');
-        card.classList.toggle('ci-soon', state === 'soon');
-
-        const badge = card.querySelector('.ci-live-badge');
-        if (badge) {
-            if (state) {
-                badge.style.display = 'inline-flex';
-                badge.className = 'ci-live-badge ' + (state === 'live' ? 'is-live' : 'is-soon');
-                badge.textContent = state === 'live' ? ('Ends in ' + mins + 'm') : ('Starts in ' + mins + 'm');
-            } else {
-                badge.style.display = 'none';
-            }
-        }
-        if (state) {
-            items.push({
-                state, mins,
-                course:  card.dataset.courseName,
-                teacher: card.dataset.teacherName,
-                room:    card.dataset.roomName,
-                time:    card.dataset.timeLabel,
-                id:      card.dataset.instance,
-            });
-        }
-    });
-
-    items.sort((a, b) => (a.state === b.state) ? a.mins - b.mins : (a.state === 'live' ? -1 : 1));
-    renderNowPanel(items);
-    renderAlerts(items);
-}
 
 function roomSvg(){ return '<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 21h18"/><path d="M5 21V7l8-4v18"/><path d="M19 21V11l-6-4"/></svg>'; }
 function teacherSvg(){ return '<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>'; }
 
 function esc(s){ return (s == null ? '' : String(s)).replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c])); }
 
-function renderNowPanel(items) {
-    const box = document.getElementById('nowPanel');
-    if (!box) return;
-    if (!items.length) {
-        box.innerHTML = '<div class="now-empty"><svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg><div>No sessions in the next 30 minutes.</div></div>';
-        return;
-    }
-    box.innerHTML = items.map(it => {
-        const when = it.state === 'live' ? ('In progress · ends in ' + it.mins + ' min') : ('Starts in ' + it.mins + ' min');
-        return '<div class="now-item">'
-            + '<span class="now-item-when ' + (it.state === 'live' ? 'is-live' : 'is-soon') + '">' + when + '</span>'
-            + '<div class="now-item-course">' + esc(it.course) + '</div>'
-            + '<div class="now-item-meta">'
-            +   teacherSvg() + esc(it.teacher) + '<br>'
-            +   roomSvg() + 'Room ' + esc(it.room) + (it.time ? ' · ' + esc(it.time) : '')
-            + '</div>'
-            + '</div>';
-    }).join('');
-}
 
-function renderAlerts(items) {
-    const box = document.getElementById('liveAlerts');
-    if (!box) return;
-    box.innerHTML = items.map(it => {
-        const isLive = it.state === 'live';
-        const whenHtml = isLive
-            ? '<span class="la-when-live">in progress — ends in ' + it.mins + ' min</span>'
-            : '<span class="la-when-soon">starts in ' + it.mins + ' min</span>';
-        return '<div class="live-alert ' + (isLive ? 'is-live' : 'is-soon') + '">'
-            + '<span class="la-dot"></span>'
-            + '<div class="la-body">'
-            +   '<div class="la-title">' + esc(it.course) + ' — ' + whenHtml + '</div>'
-            +   '<div class="la-meta"><span>' + teacherSvg() + ' <b>' + esc(it.teacher) + '</b></span>'
-            +       '<span>' + roomSvg() + ' Room <b>' + esc(it.room) + '</b></span>'
-            +       (it.time ? '<span>🕒 ' + esc(it.time) + '</span>' : '')
-            +   '</div>'
-            + '</div>'
-            + '<a class="la-go" href="' + CI_SHOW_BASE + '/' + encodeURIComponent(it.id) + '">Open</a>'
-            + '</div>';
-    }).join('');
-}
 
 document.addEventListener('DOMContentLoaded', function () {
     let saved = 'active';
     try { saved = localStorage.getItem('ci_admin_active_tab') || 'active'; } catch(e){}
     if (document.getElementById('panel-' + saved)) switchTab(saved); else applyFilters();
-    refreshLive();
-    setInterval(refreshLive, 30000);
+    LiveAttendance.start();
 });
 </script>
 

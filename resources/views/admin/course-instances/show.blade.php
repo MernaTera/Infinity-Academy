@@ -301,6 +301,7 @@
                             <th>Day</th>
                             <th>Time</th>
                             <th>Status</th>
+                            <th>Attendance</th>
                         </tr>
                     </thead>
                     <tbody>
@@ -321,9 +322,23 @@
                                 {{ \Carbon\Carbon::parse($session->start_time)->format('h:i A') }} → {{ \Carbon\Carbon::parse($session->end_time)->format('h:i A') }}
                             </td>
                             <td><span class="sess-badge {{ $ssBadge[0] }}">{{ $ssBadge[1] }}</span></td>
+                            <td>
+                                @php
+                                    $sessTaken   = isset($attendanceMap[$session->course_session_id]);
+                                    $sessStarted = $session->status !== 'Cancelled' && \App\Support\AttendanceWindow::canStudentCareRecord($session);
+                                @endphp
+                                @if($sessStarted)
+                                    <a href="{{ route('admin.attendance.show', $session->course_session_id) }}"
+                                       style="display:inline-flex;align-items:center;gap:5px;padding:4px 10px;border-radius:8px;font-size:10px;font-weight:700;letter-spacing:1px;text-transform:uppercase;text-decoration:none;border:1px solid {{ $sessTaken ? 'rgba(27,79,168,0.25)' : 'rgba(220,38,38,0.35)' }};color:{{ $sessTaken ? 'var(--blue)' : '#DC2626' }};background:{{ $sessTaken ? 'rgba(27,79,168,0.05)' : 'rgba(220,38,38,0.06)' }};">
+                                        {{ $sessTaken ? 'Edit' : 'Take' }}
+                                    </a>
+                                @else
+                                    <span style="color:var(--faint);">—</span>
+                                @endif
+                            </td>
                         </tr>
                         @empty
-                        <tr><td colspan="5"><div class="empty-sm">No sessions generated yet.</div></td></tr>
+                        <tr><td colspan="6"><div class="empty-sm">No sessions generated yet.</div></td></tr>
                         @endforelse
                     </tbody>
                 </table>

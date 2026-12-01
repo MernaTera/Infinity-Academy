@@ -47,7 +47,44 @@ class AdminCourseInstanceController extends Controller
         $completed = CourseInstance::with($with)->where('status', 'Completed')
                         ->latest('end_date')->limit(40)->get();
 
-        return view('admin.course-instances.index', compact('active', 'upcoming', 'nextPatch', 'completed'));
+        $todaySessionIds = $active->flatMap(fn($i) => $i->sessions)
+            ->filter(fn($s) => $s->session_date && \Carbon\Carbon::parse($s->session_date)->isToday())
+            ->pluck('course_session_id');
+        $attendanceTaken = $todaySessionIds->isEmpty() ? [] :
+            \App\Models\Attendance\Attendance::whereIn('course_session_id', $todaySessionIds)
+                ->distinct()->pluck('course_session_id')->map(fn($v) => (int) $v)->flip()->all();
+
+        $missedAttendance = $this->missedAttendance();
+
+        return view('admin.course-instances.index', compact('active', 'upcoming', 'nextPatch', 'completed', 'attendanceTaken', 'missedAttendance'));
+    }
+
+    private function missedAttendance()
+    {
+        $patchIds = \App\Models\Academic\Patch::where('status', 'Active')->pluck('patch_id');
+        if ($patchIds->isEmpty()) {
+            return collect();
+        }
+
+        $cutoff = now()->subMinutes(\App\Support\AttendanceWindow::MINUTES);
+
+        return \App\Models\Academic\CourseSession::with(['courseInstance.courseTemplate', 'courseInstance.teacher.employee', 'teacher.employee'])
+            ->whereHas('courseInstance', fn($q) => $q->whereIn('patch_id', $patchIds)->whereIn('status', ['Active', 'Completed']))
+            ->where(function ($q) {
+                $q->whereHas('courseInstance.enrollments', fn($e) => $e->whereIn('status', ['Active', 'Restricted', 'Completed']))
+                  ->orWhereHas('courseInstance.sessions.attendances');
+            })
+            ->where('status', '!=', 'Cancelled')
+            ->where(function ($q) use ($cutoff) {
+                $q->whereDate('session_date', '<', $cutoff->toDateString())
+                  ->orWhere(fn($q2) => $q2->whereDate('session_date', $cutoff->toDateString())->where('start_time', '<=', $cutoff->format('H:i:s')));
+            })
+            ->whereDoesntHave('attendances')
+            ->orderByDesc('session_date')->orderByDesc('start_time')
+            ->limit(100)
+            ->get()
+            ->filter(fn($s) => \App\Services\AttendanceService::hasStudentsToMark($s))
+            ->values();
     }
 
     public function show($id)

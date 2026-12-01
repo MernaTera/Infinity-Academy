@@ -285,15 +285,9 @@
             <span class="sl-txt">Postponed</span>
             <!-- @if($pp > 0)<span class="sl-bdg">{{ $pp }}</span>@endif -->
         </a>
-        <a href="{{ route('private-hours.index') }}" data-tip="Outstanding"
-           class="sl {{ request()->routeIs('private-hours.*') ? 'active' : '' }}">
-            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>
-            <span class="sl-txt">Private Hours</span>
-        </a>
-        <a href="{{ route('packages-tracking.index') }}" data-tip="Level Packages"
-        class="sl {{ request()->routeIs('packages-tracking.*') ? 'active' : '' }}">
-            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 2L2 7l10 5 10-5-10-5z"/><path d="M2 17l10 5 10-5"/><path d="M2 12l10 5 10-5"/></svg>
-            <span class="sl-txt">Group Packages</span>
+        <a href="{{ route('admin.manual-transactions.index') }}" class="sl {{ request()->routeIs('admin.manual-transactions.*') ? 'active' : '' }}" data-tip="Manual Transactions">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="5" width="20" height="14" rx="2"/><line x1="2" y1="10" x2="22" y2="10"/></svg>
+            <span class="sl-txt">Manual Transactions</span>
         </a>
     </div>
 
@@ -308,9 +302,15 @@
             <span class="sl-txt">Reports</span>
             @if($prp > 0)<span class="sl-bdg">{{ $prp }}</span>@endif
         </a>
-        <a href="{{ route('admin.manual-transactions.index') }}" class="sl {{ request()->routeIs('admin.manual-transactions.*') ? 'active' : '' }}" data-tip="Manual Transactions">
-            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="5" width="20" height="14" rx="2"/><line x1="2" y1="10" x2="22" y2="10"/></svg>
-            <span class="sl-txt">Manual Transactions</span>
+        <a href="{{ route('private-hours.index') }}" data-tip="Outstanding"
+           class="sl {{ request()->routeIs('private-hours.*') ? 'active' : '' }}">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>
+            <span class="sl-txt">Private Hours</span>
+        </a>
+        <a href="{{ route('packages-tracking.index') }}" data-tip="Level Packages"
+        class="sl {{ request()->routeIs('packages-tracking.*') ? 'active' : '' }}">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 2L2 7l10 5 10-5-10-5z"/><path d="M2 17l10 5 10-5"/><path d="M2 12l10 5 10-5"/></svg>
+            <span class="sl-txt">Group Packages</span>
         </a>
         <a href="{{ route('admin.sales.index') }}" data-tip="Sales"
            class="sl {{ request()->routeIs('admin.sales.*') ? 'active' : '' }}">

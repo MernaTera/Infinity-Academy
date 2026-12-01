@@ -380,7 +380,7 @@
                                 $isOverdue = !$report && $deadline && $deadline->isPast();
 
                                 $presentCount = $enr->attendances?->where('status', 'Present')->count() ?? 0;
-                                $totalAtt = $enr->attendances?->count() ?? 0;
+                                $totalAtt = $enr->attendances?->whereIn('status', ['Present', 'Absent'])->count() ?? 0;
 
                                 $statusMap = [
                                     'Pending'   => ['tr-status-pending',   'Not Started'],

@@ -9,6 +9,8 @@ use App\Models\Attendance\Attendance;
 use App\Models\HR\Teacher;
 use App\Models\HR\Employee;
 use App\Services\AuditService;
+use App\Services\AttendanceService;
+use App\Support\AttendanceWindow;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Carbon\Carbon;
@@ -31,27 +33,18 @@ class TeacherAttendanceController extends Controller
             abort(403);
         }
 
-        $isToday = Carbon::parse($session->session_date)->isToday();
-
-        $nowTime      = now()->format('H:i');
-        $startTimeStr = Carbon::parse($session->start_time)->format('H:i');
-        $deadlineStr  = Carbon::parse($session->start_time)->addMinutes(20)->format('H:i');
-
-        $isOpen  = $isToday
-                && $session->status === 'Scheduled'
-                && $nowTime >= $startTimeStr
-                && $nowTime <= $deadlineStr;
+        $isPrivate = AttendanceWindow::isPrivate($session);
+        $isOpen    = !$isPrivate && AttendanceWindow::isOpen($session);
 
         $isLocked = !$isOpen && (
-            $session->status === 'Completed'
-            || !$isToday
-            || $nowTime > $deadlineStr
+            $isPrivate
+            || $session->status === 'Completed'
+            || now()->gt(AttendanceWindow::deadline($session))
         );
 
         $minutesLeft = 0;
         if ($isOpen) {
-            $deadline    = Carbon::parse($session->start_time)->addMinutes(20);
-            $minutesLeft = max(0, (int) now()->diffInMinutes($deadline, false));
+            $minutesLeft = max(0, (int) now()->diffInMinutes(AttendanceWindow::deadline($session), false));
         }
 
         $existingAttendance = Attendance::where('course_session_id', $sessionId)
@@ -81,7 +74,7 @@ class TeacherAttendanceController extends Controller
             ->all();
 
         return view('teacher.attendance', compact(
-            'session', 'isOpen', 'isLocked', 'minutesLeft', 'existingAttendance', 'absenceRisk'
+            'session', 'isOpen', 'isLocked', 'minutesLeft', 'existingAttendance', 'absenceRisk', 'isPrivate'
         ));
     }
 
@@ -96,166 +89,15 @@ class TeacherAttendanceController extends Controller
             abort(403);
         }
 
-        $isToday      = Carbon::parse($session->session_date)->isToday();
-        $nowTime      = now()->format('H:i');
-        $startTimeStr = Carbon::parse($session->start_time)->format('H:i');
-        $deadlineStr  = Carbon::parse($session->start_time)->addMinutes(20)->format('H:i');
-
-        $isOpen = $isToday
-               && $session->status === 'Scheduled'
-               && $nowTime >= $startTimeStr
-               && $nowTime <= $deadlineStr;
-
-        if (!$isOpen) {
-            return back()->with('error', 'Attendance window is closed. You have 20 minutes from session start.');
+        if (AttendanceWindow::isPrivate($session)) {
+            return back()->with('error', 'Attendance for private sessions is taken by Student Care.');
         }
 
-        $sessionHours = 0;
-        if ($session->start_time && $session->end_time) {
-            $mins = Carbon::parse($session->start_time)->diffInMinutes(Carbon::parse($session->end_time));
-            $sessionHours = round($mins / 60, 2);
-        }
-        if ($sessionHours <= 0) {
-            $sessionHours = (float) ($session->courseInstance->session_duration ?? 0);
+        if (!AttendanceWindow::isOpen($session)) {
+            return back()->with('error', 'Attendance window is closed. You have ' . AttendanceWindow::MINUTES . ' minutes from session start.');
         }
 
-        $csEmployeeId = $employee?->employee_id;
-        $recordedBy   = $teacher->employee_id;
-
-        DB::transaction(function () use ($request, $session, $sessionId, $recordedBy, $csEmployeeId, $sessionHours) {
-
-            $enrollments = Enrollment::where('course_instance_id', $session->course_instance_id)
-                ->whereIn('status', ['Active', 'Restricted', 'Cancelled'])
-                ->lockForUpdate()
-                ->get();
-
-            foreach ($enrollments as $enrollment) {
-
-                $priorStatus = Attendance::where('course_session_id', $sessionId)
-                    ->where('enrollment_id', $enrollment->enrollment_id)
-                    ->value('status');
-
-                $reclaim = (float) DB::table('bundle_usage_log')
-                    ->where('course_session_id', $sessionId)
-                    ->where('enrollment_id', $enrollment->enrollment_id)
-                    ->where('reason', 'ATTENDANCE')
-                    ->sum('hours_deducted');
-
-                if ($reclaim > 0) {
-                    DB::table('bundle_usage_log')
-                        ->where('course_session_id', $sessionId)
-                        ->where('enrollment_id', $enrollment->enrollment_id)
-                        ->where('reason', 'ATTENDANCE')
-                        ->delete();
-
-                    $enrollment->hours_remaining = (float) $enrollment->hours_remaining + $reclaim;
-
-                    if ($enrollment->status === 'Restricted' && $enrollment->hours_remaining > 0) {
-                        $enrollment->status = 'Active';
-                        $enrollment->restriction_flag = false;
-                    }
-                    $enrollment->save();
-                }
-
-                if ($enrollment->status === 'Cancelled') {
-                    $canRestore = $enrollment->enrollment_type === 'Group' && $priorStatus === 'Absent';
-                    if (!$canRestore) {
-                        continue;
-                    }
-
-                    $desired = $request->attendance[$enrollment->enrollment_id] ?? 'Absent';
-                    if ($desired === 'Absent') {
-                        continue;
-                    }
-
-                    $otherAbsences = Attendance::where('enrollment_id', $enrollment->enrollment_id)
-                        ->where('status', 'Absent')
-                        ->where('course_session_id', '!=', $sessionId)
-                        ->count();
-
-                    if ($otherAbsences >= 3) {
-                        continue;
-                    }
-
-                    $enrollment->status = 'Active';
-                    $enrollment->save();
-                    AuditService::updated('enrollment', $enrollment->enrollment_id, 'status', 'Cancelled', 'Active');
-                }
-
-                $status = $request->attendance[$enrollment->enrollment_id] ?? ($priorStatus ?? 'Absent');
-                if ($enrollment->status === 'Restricted') {
-                    $status = 'Absent';
-                }
-
-                Attendance::updateOrCreate(
-                    [
-                        'enrollment_id'     => $enrollment->enrollment_id,
-                        'course_session_id' => $sessionId,
-                    ],
-                    [
-                        'status'      => $status,
-                        'recorded_by' => $recordedBy,
-                        'recorded_at' => now(),
-                    ]
-                );
-
-                $isPrivate = $enrollment->enrollment_type === 'Private'
-                    && $enrollment->hours_remaining !== null;
-
-                if ($isPrivate && $sessionHours > 0 && $enrollment->status !== 'Restricted') {
-
-                    $shouldDeduct = false;
-
-                    if ($status === 'Present') {
-                        $shouldDeduct = true;
-                    } elseif ($status === 'Absent') {
-                        $priorAbsences = Attendance::where('enrollment_id', $enrollment->enrollment_id)
-                            ->where('status', 'Absent')
-                            ->where('course_session_id', '!=', $sessionId)
-                            ->count();
-
-                        if ($priorAbsences >= 2) {
-                            $shouldDeduct = true;
-                        }
-                    }
-
-                    if ($shouldDeduct) {
-                        $actualDeducted = min((float) $enrollment->hours_remaining, $sessionHours);
-                        $newRemaining   = max(0, (float) $enrollment->hours_remaining - $sessionHours);
-                        $enrollment->hours_remaining = $newRemaining;
-
-                        DB::table('bundle_usage_log')->insert([
-                            'enrollment_id'     => $enrollment->enrollment_id,
-                            'course_session_id' => $sessionId,
-                            'hours_deducted'    => $actualDeducted,
-                            'reason'            => 'ATTENDANCE',
-                            'created_by_cs_id'  => $csEmployeeId,
-                            'created_at'        => now(),
-                            'updated_at'        => now(),
-                        ]);
-
-                        if ($newRemaining <= 0) {
-                            $enrollment->status = 'Restricted';
-                            $enrollment->restriction_flag = true;
-                        }
-
-                        $enrollment->save();
-                    }
-                }
-
-                if ($enrollment->enrollment_type === 'Group' && $status === 'Absent' && $enrollment->status !== 'Cancelled') {
-                    $totalAbsences = Attendance::where('enrollment_id', $enrollment->enrollment_id)
-                        ->where('status', 'Absent')
-                        ->count();
-
-                    if ($totalAbsences >= 3) {
-                        $enrollment->status = 'Cancelled';
-                        $enrollment->save();
-                        AuditService::updated('enrollment', $enrollment->enrollment_id, 'status', 'Active', 'Cancelled');
-                    }
-                }
-            }
-        });
+        AttendanceService::save($session, (array) $request->input('attendance', []), $teacher->employee_id, $employee?->employee_id);
 
         return back()->with('success', 'Attendance saved successfully.');
     }

@@ -48,7 +48,13 @@
             $en = $s->session_date->copy()->setTimeFrom($s->end_time);
 
             if ($st->isToday() || $en->isToday()) {
-                $todaysSessions[] = ['s' => $st->toIso8601String(), 'e' => $en->toIso8601String()];
+                $todaysSessions[] = [
+                    's'   => $st->toIso8601String(),
+                    'e'   => $en->toIso8601String(),
+                    'id'  => (int) $s->course_session_id,
+                    'st'  => $s->status,
+                    'att' => isset(($attendanceTaken ?? [])[(int) $s->course_session_id]),
+                ];
                 $todayTimeLabel = $st->format('g:i A') . ' – ' . $en->format('g:i A');
             }
             if ($now->between($st, $en)) {

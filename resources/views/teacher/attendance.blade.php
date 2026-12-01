@@ -131,7 +131,12 @@
         </div>
     </div>
 
-    @if($session->status === 'Completed')
+    @if($isPrivate)
+    <div class="timer-closed">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
+        Attendance for private sessions is taken by Student Care.
+    </div>
+    @elseif($session->status === 'Completed')
     <div class="timer-done">
         ✓ Attendance already saved for this session.
     </div>
@@ -142,7 +147,7 @@
             <div class="timer-val" id="timerDisplay">{{ $minutesLeft }}:00</div>
         </div>
         <div style="text-align:right;color:rgba(255,255,255,0.7);font-size:11px">
-            Window closes at {{ \Carbon\Carbon::parse($session->start_time)->addMinutes(20)->format('g:i A') }}
+            Window closes at {{ \App\Support\AttendanceWindow::deadline($session)->format('g:i A') }}
         </div>
     </div>
     @elseif($isLocked)

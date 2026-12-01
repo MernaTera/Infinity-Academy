@@ -432,7 +432,7 @@
                                 $isOverdue = !$report && $deadline && $deadline->isPast();
 
                                 $presentCount = $enr->attendances?->where('status', 'Present')->count() ?? 0;
-                                $totalAtt = $enr->attendances?->count() ?? 0;
+                                $totalAtt = $enr->attendances?->whereIn('status', ['Present', 'Absent'])->count() ?? 0;
 
                                 $score = $report?->total_score;
                                 $scorePct = $report?->score_percent;

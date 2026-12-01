@@ -74,7 +74,7 @@ class CourseSession extends Model
 
     public function attendances()
     {
-        return $this->hasMany(Attendance::class, 'course_session_id');
+        return $this->hasMany(\App\Models\Attendance\Attendance::class, 'course_session_id');
     }
 
     public function enrollments()

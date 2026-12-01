@@ -121,7 +121,7 @@
                 {{ \Carbon\Carbon::parse($todaySession->start_time)->format('g:i A') }}
                 → {{ \Carbon\Carbon::parse($todaySession->end_time)->format('g:i A') }}
             </div>
-            <div style="font-size:11px;color:rgba(255,255,255,0.7);margin-top:3px">Window: 20 minutes from session start</div>
+            <div style="font-size:11px;color:rgba(255,255,255,0.7);margin-top:3px">Window: {{ \App\Support\AttendanceWindow::MINUTES }} minutes from session start</div>
         </div>
         <a href="{{ route('teacher.attendance.show', $todaySession->course_session_id) }}" class="btn-take-att">
             <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg>
@@ -299,9 +299,7 @@
         @foreach($sessions as $session)
         @php
             $isToday   = \Carbon\Carbon::parse($session->session_date)->isToday();
-            $sStart    = \Carbon\Carbon::parse($session->start_time);
-            $deadline  = $sStart->copy()->addMinutes(20);
-            $windowOpen = $isToday && $session->status === 'Scheduled' && now()->between($sStart, $deadline);
+            $windowOpen = $instance->type !== 'Private' && \App\Support\AttendanceWindow::isOpen($session);
             $isFuture  = \Carbon\Carbon::parse($session->session_date)->isFuture();
 
             $sessionAtt = $instance->enrollments->mapWithKeys(function($e) use ($session) {
@@ -314,6 +312,7 @@
 
             $presentCount = $sessionAtt->filter(fn($a) => $a['status'] === 'Present')->count();
             $absentCount  = $sessionAtt->filter(fn($a) => $a['status'] === 'Absent')->count();
+            $excusedCount = $sessionAtt->filter(fn($a) => $a['status'] === 'Excused')->count();
             $total        = $instance->enrollments->count();
         @endphp
         <div class="att-session-card">
@@ -342,14 +341,17 @@
                         <div class="att-summary">
                             <div class="att-mini-bar">
                                 @for($x = 0; $x < $total; $x++)
-                                <div class="att-dot" style="background:{{ $x < $presentCount ? '#1B4FA8' : '#DC2626' }};"></div>
+                                <div class="att-dot" style="background:{{ $x < $presentCount ? '#1B4FA8' : ($x < $presentCount + $excusedCount ? '#93A3BC' : '#DC2626') }};"></div>
                                 @endfor
                             </div>
                             <span style="font-size:11px;color:#1B4FA8;">{{ $presentCount }}P</span>
                             <span style="font-size:11px;color:#DC2626;">{{ $absentCount }}A</span>
+                            @if($excusedCount)<span style="font-size:11px;color:#5A6A85;">{{ $excusedCount }}E</span>@endif
                         </div>
                     @elseif($isFuture)
                         <span class="window-future">Upcoming</span>
+                    @elseif($instance->type === 'Private')
+                        <span class="window-closed">By Student Care</span>
                     @else
                         <span class="window-closed">Closed</span>
                     @endif
@@ -379,6 +381,8 @@
                             <span class="att-pill pill-present">✓ Present</span>
                             @elseif($status === 'Absent')
                             <span class="att-pill pill-absent">✕ Absent</span>
+                            @elseif($status === 'Excused')
+                            <span class="att-pill pill-none" style="color:#5A6A85">↷ Excused</span>
                             @else
                             <span class="att-pill pill-none">— Not marked</span>
                             @endif
@@ -422,9 +426,7 @@
                         @foreach($instance->sessions->sortBy('session_number') as $session)
                         @php
                             $isToday  = \Carbon\Carbon::parse($session->session_date)->isToday();
-                            $sStart   = \Carbon\Carbon::parse($session->start_time);
-                            $deadline = $sStart->copy()->addMinutes(20);
-                            $canTake  = $isToday && $session->status === 'Scheduled' && now()->between($sStart, $deadline);
+                            $canTake  = $instance->type !== 'Private' && \App\Support\AttendanceWindow::isOpen($session);
                             $sClass   = match($session->status) {
                                 'Completed' => 'color:#1B4FA8',
                                 'Cancelled' => 'color:#DC2626',

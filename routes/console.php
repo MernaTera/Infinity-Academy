@@ -30,3 +30,4 @@ Schedule::command('reports:check-deadlines')->hourly();
 Schedule::command('sessions:complete-past')->everyFiveMinutes();
 
 Schedule::command('packages:process')->everyFiveMinutes();
+Schedule::command('attendance:reminders')->everyMinute();

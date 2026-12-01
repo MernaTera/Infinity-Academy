@@ -38,7 +38,7 @@ class NotificationService
             'updated_at'          => now(),
         ]);
 
-        $url = self::computeUrl($employeeId, $entityType);
+        $url = self::computeUrl($employeeId, $entityType, $entityId);
 
         try {
             broadcast(new NotificationCreated([
@@ -59,13 +59,22 @@ class NotificationService
         return $id;
     }
 
-    private static function computeUrl(int $employeeId, ?string $entityType): string
+    private static function computeUrl(int $employeeId, ?string $entityType, ?int $entityId = null): string
     {
         $role = DB::table('employee')
             ->join('users', 'employee.user_id', '=', 'users.id')
             ->join('role', 'users.role_id', '=', 'role.role_id')
             ->where('employee.employee_id', $employeeId)
             ->value('role.role_name');
+
+        if ($entityId && str_starts_with($entityType ?? '', 'attendance_')) {
+            return match ($role) {
+                'Teacher'      => url('/teacher/attendance/' . $entityId),
+                'Student Care' => url('/student-care/attendance/' . $entityId),
+                'Admin'        => url('/admin/attendance/' . $entityId),
+                default        => '#',
+            };
+        }
 
         return match ($entityType ?? '') {
             'refund_request', 'refund_approved', 'refund_rejected' =>

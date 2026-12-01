@@ -37,6 +37,16 @@
     .live-alert { display:flex; align-items:center; gap:14px; padding:14px 18px; border-radius:14px; border:1px solid; animation:alertIn .4s cubic-bezier(.16,1,.3,1) both; box-shadow:var(--glass-sh); }
     .live-alert.is-soon { background:linear-gradient(90deg,rgba(245,145,30,0.10),rgba(245,145,30,0.02)); border-color:rgba(245,145,30,0.35); }
     .live-alert.is-live { background:linear-gradient(90deg,rgba(5,150,105,0.10),rgba(5,150,105,0.02)); border-color:rgba(21,128,61,0.35); }
+    .live-alert.is-late { background:linear-gradient(90deg,rgba(220,38,38,0.14),rgba(220,38,38,0.03)); border-color:rgba(220,38,38,0.45); }
+    .live-alert.is-late .la-dot { background:#DC2626; animation:pulseRed 1.2s infinite; }
+    .la-title .la-when-late { color:#DC2626; font-weight:700; }
+    .live-alert.is-late .la-go { background:#DC2626; border-color:#DC2626; color:#fff; }
+    @keyframes pulseRed { 0%{box-shadow:0 0 0 0 rgba(220,38,38,0.55);} 70%{box-shadow:0 0 0 8px rgba(220,38,38,0);} 100%{box-shadow:0 0 0 0 rgba(220,38,38,0);} }
+    .ci-card.ci-late { border-color:rgba(220,38,38,0.6); box-shadow:0 0 0 2px rgba(220,38,38,0.35),0 8px 22px rgba(220,38,38,0.14); }
+    .ci-card.ci-late::before { background:#DC2626; height:3px; }
+    .ci-live-badge.is-late { color:#DC2626; background:rgba(220,38,38,0.12); border:1px solid rgba(220,38,38,0.35); }
+    .ci-live-badge.is-late::before { animation:pulseRed 1.2s infinite; }
+    .now-item-when.is-late { background:rgba(248,113,113,0.25); color:#FECACA; }
     .la-dot { width:12px; height:12px; border-radius:50%; flex-shrink:0; }
     .live-alert.is-soon .la-dot { background:var(--orange); box-shadow:0 0 0 4px rgba(245,145,30,0.18); }
     .live-alert.is-live .la-dot { background:var(--green-dk); animation:pulse 1.4s infinite; }
@@ -164,6 +174,22 @@
         </div>
         <a href="{{ route('student-care.instances.create') }}" class="btn-primary">+ New Course</a>
     </div>
+
+    @if($missingPrivateAttendance->isNotEmpty())
+    <div class="live-alert is-late" style="flex-direction:column;align-items:stretch;gap:8px;">
+        <div class="la-title"><span class="la-when-late">Private sessions without attendance ({{ $missingPrivateAttendance->count() }})</span> — no hours were deducted for these yet</div>
+        @foreach($missingPrivateAttendance as $ms)
+        <div style="display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;">
+            <div class="la-meta">
+                <span><strong>{{ $ms->courseInstance?->courseTemplate?->name ?? 'Course' }}</strong></span>
+                <span>{{ $ms->courseInstance?->teacher?->employee?->full_name ?? '—' }}</span>
+                <span>{{ \Carbon\Carbon::parse($ms->session_date)->format('D d M') }} · {{ \Carbon\Carbon::parse($ms->start_time)->format('g:i A') }}</span>
+            </div>
+            <a class="la-go" href="{{ route('student-care.attendance.show', $ms->course_session_id) }}">Take Attendance</a>
+        </div>
+        @endforeach
+    </div>
+    @endif
 
     <div id="liveAlerts"></div>
 
@@ -302,36 +328,63 @@ function applyFilters() {
     renderHourBar(passes);
 }
 
+const ATT_ALERT_AFTER = {{ \App\Support\AttendanceWindow::ALERT_AFTER_MINUTES }};
+const attTaken = new Set();
+document.querySelectorAll('.ci-card[data-context="active"]').forEach(card => {
+    try { JSON.parse(card.dataset.sessions || '[]').forEach(s => { if (s.att) attTaken.add(s.id); }); } catch(e){}
+});
+
+function pollAttendance() {
+    const ids = [];
+    document.querySelectorAll('.ci-card[data-context="active"]').forEach(card => {
+        try { JSON.parse(card.dataset.sessions || '[]').forEach(s => { if (!attTaken.has(s.id)) ids.push(s.id); }); } catch(e){}
+    });
+    if (!ids.length) return Promise.resolve();
+    return fetch('{{ route('student-care.attendance.live') }}?ids=' + ids.join(','), { headers: { 'Accept': 'application/json' } })
+        .then(r => r.ok ? r.json() : [])
+        .then(list => { (list || []).forEach(id => attTaken.add(Number(id))); })
+        .catch(() => {});
+}
+
 function refreshLive() {
     const now  = new Date();
     const soonEdge = new Date(now.getTime() + 30 * 60000);
     const items = [];
+    const rank = { late: 0, live: 1, soon: 2 };
 
     document.querySelectorAll('.ci-card[data-context="active"]').forEach(card => {
         let sessions = [];
         try { sessions = JSON.parse(card.dataset.sessions || '[]'); } catch(e){}
-        let state = null, mins = 0;
+        let state = null, mins = 0, since = 0, sessionId = null;
         for (const sess of sessions) {
             const s = new Date(sess.s), e = new Date(sess.e);
-            if (now >= s && now <= e) { state = 'live'; mins = Math.max(0, Math.round((e - now) / 60000)); break; }
+            if (now >= s && now <= e) {
+                mins = Math.max(0, Math.round((e - now) / 60000));
+                since = Math.floor((now - s) / 60000);
+                sessionId = sess.id;
+                state = (sess.st === 'Scheduled' && !attTaken.has(sess.id) && since >= ATT_ALERT_AFTER) ? 'late' : 'live';
+                break;
+            }
             if (now < s && s <= soonEdge) { state = 'soon'; mins = Math.max(0, Math.round((s - now) / 60000)); }
         }
         card.classList.toggle('ci-live', state === 'live');
+        card.classList.toggle('ci-late', state === 'late');
         card.classList.toggle('ci-soon', state === 'soon');
 
         const badge = card.querySelector('.ci-live-badge');
         if (badge) {
             if (state) {
                 badge.style.display = 'inline-flex';
-                badge.className = 'ci-live-badge ' + (state === 'live' ? 'is-live' : 'is-soon');
-                badge.textContent = state === 'live' ? ('Ends in ' + mins + 'm') : ('Starts in ' + mins + 'm');
+                badge.className = 'ci-live-badge is-' + state;
+                badge.textContent = state === 'late' ? 'No attendance' : (state === 'live' ? ('Ends in ' + mins + 'm') : ('Starts in ' + mins + 'm'));
             } else {
                 badge.style.display = 'none';
             }
         }
         if (state) {
             items.push({
-                state, mins,
+                state, mins, since, sessionId,
+                isPrivate: card.dataset.type === 'Private',
                 course:  card.dataset.courseName,
                 teacher: card.dataset.teacherName,
                 room:    card.dataset.roomName,
@@ -341,7 +394,7 @@ function refreshLive() {
         }
     });
 
-    items.sort((a, b) => (a.state === b.state) ? a.mins - b.mins : (a.state === 'live' ? -1 : 1));
+    items.sort((a, b) => (a.state === b.state) ? a.mins - b.mins : rank[a.state] - rank[b.state]);
     renderNowPanel(items);
     renderAlerts(items);
 }
@@ -359,9 +412,9 @@ function renderNowPanel(items) {
         return;
     }
     box.innerHTML = items.map(it => {
-        const when = it.state === 'live' ? ('In progress · ends in ' + it.mins + ' min') : ('Starts in ' + it.mins + ' min');
+        const when = it.state === 'late' ? ('No attendance · ' + it.since + ' min since start') : (it.state === 'live' ? ('In progress · ends in ' + it.mins + ' min') : ('Starts in ' + it.mins + ' min'));
         return '<div class="now-item">'
-            + '<span class="now-item-when ' + (it.state === 'live' ? 'is-live' : 'is-soon') + '">' + when + '</span>'
+            + '<span class="now-item-when is-' + it.state + '">' + when + '</span>'
             + '<div class="now-item-course">' + esc(it.course) + '</div>'
             + '<div class="now-item-meta">'
             +   teacherSvg() + esc(it.teacher) + '<br>'
@@ -375,11 +428,18 @@ function renderAlerts(items) {
     const box = document.getElementById('liveAlerts');
     if (!box) return;
     box.innerHTML = items.map(it => {
-        const isLive = it.state === 'live';
-        const whenHtml = isLive
-            ? '<span class="la-when-live">in progress — ends in ' + it.mins + ' min</span>'
-            : '<span class="la-when-soon">starts in ' + it.mins + ' min</span>';
-        return '<div class="live-alert ' + (isLive ? 'is-live' : 'is-soon') + '">'
+        let whenHtml;
+        if (it.state === 'late') {
+            whenHtml = '<span class="la-when-late">ALERT — ' + (it.isPrivate ? 'attendance not taken yet' : "teacher hasn't taken attendance") + ' (' + it.since + ' min since start)</span>';
+        } else if (it.state === 'live') {
+            whenHtml = '<span class="la-when-live">in progress — ends in ' + it.mins + ' min</span>';
+        } else {
+            whenHtml = '<span class="la-when-soon">starts in ' + it.mins + ' min</span>';
+        }
+        const goHref = (it.state === 'late' && it.sessionId)
+            ? '/student-care/attendance/' + encodeURIComponent(it.sessionId)
+            : '/student-care/course-instances/' + encodeURIComponent(it.id);
+        return '<div class="live-alert is-' + it.state + '">'
             + '<span class="la-dot"></span>'
             + '<div class="la-body">'
             +   '<div class="la-title">' + esc(it.course) + ' — ' + whenHtml + '</div>'
@@ -388,7 +448,7 @@ function renderAlerts(items) {
             +       (it.time ? '<span>🕒 ' + esc(it.time) + '</span>' : '')
             +   '</div>'
             + '</div>'
-            + '<a class="la-go" href="/student-care/course-instances/' + encodeURIComponent(it.id) + '">Open</a>'
+            + '<a class="la-go" href="' + goHref + '">' + (it.state === 'late' ? (it.isPrivate ? 'Take Attendance' : 'View') : 'Open') + '</a>'
             + '</div>';
     }).join('');
 }
@@ -398,7 +458,8 @@ document.addEventListener('DOMContentLoaded', function () {
     try { saved = localStorage.getItem('ci_active_tab') || 'active'; } catch(e){}
     if (document.getElementById('panel-' + saved)) switchTab(saved); else applyFilters();
     refreshLive();
-    setInterval(refreshLive, 30000); // keep highlight + alerts fresh
+    pollAttendance().then(refreshLive);
+    setInterval(() => { pollAttendance().then(refreshLive); }, 30000);
 });
 </script>
 

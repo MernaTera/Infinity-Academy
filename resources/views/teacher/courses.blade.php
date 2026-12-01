@@ -29,6 +29,31 @@
 .course-card:hover{box-shadow:0 16px 38px rgba(23,45,90,0.13);transform:translateY(-3px);text-decoration:none;color:inherit}
 .course-card.active::before{content:'';position:absolute;top:0;left:0;right:0;height:3px;background:linear-gradient(90deg,transparent,var(--blue),transparent)}
 .course-card.upcoming::before{content:'';position:absolute;top:0;left:0;right:0;height:3px;background:linear-gradient(90deg,transparent,var(--blue-2),transparent)}
+.course-card.ci-soon{border-color:rgba(245,145,30,0.55);box-shadow:0 0 0 2px rgba(245,145,30,0.25),0 8px 22px rgba(245,145,30,0.1)}
+.course-card.ci-soon::before{content:'';position:absolute;top:0;left:0;right:0;height:3px;background:var(--orange)}
+.course-card.ci-live{border-color:rgba(21,128,61,0.55);box-shadow:0 0 0 2px rgba(21,128,61,0.3),0 8px 22px rgba(21,128,61,0.12)}
+.course-card.ci-live::before{content:'';position:absolute;top:0;left:0;right:0;height:3px;background:#15803D}
+.course-card.ci-late::before{content:'';position:absolute;top:0;left:0;right:0;height:3px;background:#DC2626}
+.ci-live-badge{display:none;align-items:center;gap:5px;font-size:9px;letter-spacing:1px;text-transform:uppercase;font-weight:700;padding:3px 9px;border-radius:10px}
+.ci-live-badge.is-live{color:#15803D;background:rgba(21,128,61,0.12);border:1px solid rgba(21,128,61,0.3)}
+.ci-live-badge.is-soon{color:var(--orange-dk);background:rgba(245,145,30,0.12);border:1px solid rgba(245,145,30,0.3)}
+#liveAlerts{display:flex;flex-direction:column;gap:10px;margin-bottom:18px}
+#liveAlerts:empty{display:none}
+.live-alert{display:flex;align-items:center;gap:14px;padding:13px 18px;border-radius:16px;border:1px solid;box-shadow:var(--glass-sh);-webkit-backdrop-filter:blur(16px);backdrop-filter:blur(16px)}
+.live-alert.is-soon{background:linear-gradient(90deg,rgba(245,145,30,0.14),rgba(255,255,255,0.5));border-color:rgba(245,145,30,0.35)}
+.live-alert.is-live{background:linear-gradient(90deg,rgba(21,128,61,0.14),rgba(255,255,255,0.5));border-color:rgba(21,128,61,0.35)}
+.la-dot{width:12px;height:12px;border-radius:50%;flex-shrink:0}
+.live-alert.is-soon .la-dot{background:var(--orange);box-shadow:0 0 0 4px rgba(245,145,30,0.18)}
+.live-alert.is-live .la-dot{background:#15803D;box-shadow:0 0 0 4px rgba(21,128,61,0.18)}
+.la-body{flex:1;min-width:0}
+.la-title{font-size:13px;font-weight:600;color:var(--text)}
+.la-title .la-when-soon{color:var(--orange-dk)}
+.la-title .la-when-live{color:#15803D}
+.la-meta{font-size:11px;color:var(--muted);margin-top:2px;display:flex;gap:12px;flex-wrap:wrap}
+.la-meta b{color:var(--text);font-weight:600}
+.la-meta svg{display:inline-block;vertical-align:-2px}
+.la-go{font-size:9px;letter-spacing:1.5px;text-transform:uppercase;padding:6px 12px;border-radius:10px;text-decoration:none;border:1px solid rgba(27,79,168,0.25);color:var(--blue);white-space:nowrap;background:rgba(255,255,255,0.55);font-weight:600}
+.la-go:hover{background:rgba(27,79,168,0.08);text-decoration:none}
 .course-card.completed::before{content:'';position:absolute;top:0;left:0;right:0;height:3px;background:rgba(122,138,154,0.3)}
 
 .cc-header{padding:18px 20px 14px;border-bottom:1px solid rgba(27,79,168,0.06)}
@@ -100,6 +125,8 @@
         </div>
     </div>
 
+    <div id="liveAlerts"></div>
+
     <span class="sec-label">Active & Upcoming Courses</span>
 
     @if($activeCourses->isEmpty())
@@ -120,8 +147,28 @@
             $schedule   = $instance->instanceSchedules->first();
             $pairLabels = ['sun_wed'=>'Sun & Wed','sat_tue'=>'Sat & Tue','mon_thu'=>'Mon & Thu'];
             $statusClass= strtolower($instance->status);
+            $todaysSessions = [];
+            foreach ($sessions as $s) {
+                if ($s->status === 'Cancelled' || !$s->session_date || !\Carbon\Carbon::parse($s->session_date)->isToday()) continue;
+                $d  = \Carbon\Carbon::parse($s->session_date)->format('Y-m-d');
+                $todaysSessions[] = [
+                    's'   => \Carbon\Carbon::parse($d . ' ' . \Carbon\Carbon::parse($s->start_time)->format('H:i:s'))->toIso8601String(),
+                    'e'   => \Carbon\Carbon::parse($d . ' ' . \Carbon\Carbon::parse($s->end_time)->format('H:i:s'))->toIso8601String(),
+                    'id'  => (int) $s->course_session_id,
+                    'st'  => $s->status,
+                    'att' => isset($attendanceTaken[(int) $s->course_session_id]),
+                ];
+            }
         @endphp
-        <a href="{{ route('teacher.courses.show', $instance->course_instance_id) }}" class="course-card {{ $statusClass }}">
+        <a href="{{ route('teacher.courses.show', $instance->course_instance_id) }}" class="course-card {{ $statusClass }}"
+           data-live="1"
+           data-instance="{{ $instance->course_instance_id }}"
+           data-type="{{ $instance->type }}"
+           data-course-name="{{ $instance->courseTemplate?->name ?? 'Course' }}{{ $instance->level ? ' · ' . $instance->level->name : '' }}"
+           data-teacher-name=""
+           data-room-name="{{ $instance->room?->name ?? '—' }}"
+           data-time-label="{{ $schedule?->start_time ? \Carbon\Carbon::parse($schedule->start_time)->format('g:i A') : '' }}"
+           data-sessions='@json($todaysSessions)'>
             <div class="cc-header">
                 <div class="cc-name">{{ $instance->courseTemplate?->name ?? '—' }}</div>
                 <div class="cc-level">
@@ -135,6 +182,7 @@
                     <span class="tag {{ $instance->type === 'Group' ? 'tag-group' : 'tag-private' }}">
                         {{ $instance->type }}
                     </span>
+                    <span class="ci-live-badge"></span>
                     @if($instance->patch)
                     <span style="font-size:9px;color:#AAB8C8;letter-spacing:1px">{{ $instance->patch->name }}</span>
                     @endif
@@ -245,4 +293,13 @@
     @endif
 
 </div>
+@include('partials.live-attendance', ['liveConfig' => [
+    'role'           => 'teacher',
+    'cardSelector'   => '.course-card[data-live="1"]',
+    'liveUrl'        => route('teacher.attendance.live'),
+    'showBase'       => url('/teacher/courses'),
+    'attendanceBase' => url('/teacher/attendance'),
+    'alertAfter'     => \App\Support\AttendanceWindow::ALERT_AFTER_MINUTES,
+]])
+<script>document.addEventListener('DOMContentLoaded', () => LiveAttendance.start());</script>
 @endsection

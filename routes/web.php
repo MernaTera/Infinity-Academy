@@ -204,7 +204,9 @@ Route::middleware(['auth', 'permission:enrollment.view'])
         Route::get('/teachers/by-course-level/{levelId}',  [CourseInstanceController::class, 'getTeachersByLevel'])->name('teachers.by-level');
         Route::get('/teacher-free-dates', [CourseInstanceController::class, 'getTeacherFreeDates']);
 
+        Route::get('/attendance-live',       [AttendanceController::class, 'liveStatus'])->name('attendance.live');
         Route::get('/attendance/{session}',  [AttendanceController::class, 'show'])->name('attendance.show');
+        Route::post('/attendance/{session}', [AttendanceController::class, 'store'])->name('attendance.store');
 
         Route::get('/instance/{id}/schedule-data', [CourseInstanceController::class, 'getScheduleData'])->name('instance.schedule-data');
         Route::get('/time-slots',                  fn() => \App\Models\Academic\TimeSlot::all())->name('time-slots');
@@ -310,6 +312,9 @@ Route::middleware(['auth', 'permission:hr.view'])
         Route::get('/course-instances',            [AdminCourseInstanceController::class, 'index'])->name('course-instances.index');
         Route::get('/course-instances/{id}',       [AdminCourseInstanceController::class, 'show'])->name('course-instances.show');
         Route::patch('/course-instances/{id}/cancel', [AdminCourseInstanceController::class, 'cancel'])->name('course-instances.cancel');
+        Route::get('/attendance-live',             [AttendanceController::class, 'liveStatus'])->name('attendance.live');
+        Route::get('/attendance/{session}',        [AttendanceController::class, 'adminShow'])->name('attendance.show');
+        Route::post('/attendance/{session}',       [AttendanceController::class, 'adminStore'])->name('attendance.store');
 
         //English Levels
         Route::get('/english-levels',          [EnglishLevelController::class, 'index'])->name('english-levels.index');
@@ -448,6 +453,7 @@ Route::middleware(['auth', 'permission:academic.view'])
         Route::get('/schedule',  [TeacherController::class, 'schedule'])->name('schedule');
         Route::get('/courses',   [TeacherController::class, 'courses'])->name('courses');
         Route::get('/courses/{id}', [TeacherController::class, 'courseShow'])->name('courses.show');
+        Route::get('/attendance-live', [AttendanceController::class, 'liveStatus'])->name('attendance.live');
 
         Route::get('/attendance/{sessionId}',          [TeacherAttendanceController::class, 'show'])->name('attendance.show');
 

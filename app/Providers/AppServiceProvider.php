@@ -117,6 +117,13 @@ class AppServiceProvider extends ServiceProvider
                             in_array($type, ['report_approved', 'report_rejected']) => url('/teacher/reports'),
                             
                             $type === 'waiting_list' => url('/student-care/waiting-list'),
+
+                            str_starts_with($type, 'attendance_') && $notif->related_entity_id => match ($userRole) {
+                                'Teacher'      => url('/teacher/attendance/' . $notif->related_entity_id),
+                                'Student Care' => url('/student-care/attendance/' . $notif->related_entity_id),
+                                'Admin'        => url('/admin/attendance/' . $notif->related_entity_id),
+                                default        => '#',
+                            },
                             
                             default => '#',
                         };
