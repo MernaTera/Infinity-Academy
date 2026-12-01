@@ -56,7 +56,7 @@ class AttendanceController extends Controller
     {
         $request->validate([
             'attendance'   => 'nullable|array',
-            'attendance.*' => 'in:' . implode(',', AttendanceService::STATUSES),
+            'attendance.*' => 'nullable|in:' . implode(',', AttendanceService::STATUSES),
         ]);
 
         $employeeId = Employee::where('user_id', auth()->id())->value('employee_id');

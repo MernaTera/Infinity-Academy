@@ -326,7 +326,8 @@
 
                 @if($canRecord && in_array($enrollment->enrollment_id, $editableIds))
                     @php
-                        $cur  = $existing ?? 'Present';
+                        $isFinishedRow = isset($finishedNotes[$enrollment->enrollment_id]);
+                        $cur  = $existing ?? ($isFinishedRow ? '' : 'Present');
                         if ($cur === 'Excused' && !$allowExcused) $cur = 'Present';
                         $used = $priorAbsences[$enrollment->enrollment_id] ?? 0;
                     @endphp

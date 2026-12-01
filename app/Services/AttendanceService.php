@@ -50,6 +50,7 @@ class AttendanceService
                 ->whereNotIn('status', ['Cancelled', 'Refunded', 'Postponed'])
                 ->whereNotIn('enrollment_id', DB::table('waiting_list')->where('removed_from_instance_id', $instanceId)->pluck('enrollment_id'))
                 ->whereNotIn('enrollment_id', DB::table('postponement')->whereDate('start_date', '>=', $previousDate)->pluck('enrollment_id'))
+                ->whereNotIn('enrollment_id', DB::table('enrollment_note')->where('note', 'like', 'Removed from %')->whereRaw('note REGEXP ?', ['#' . (int) $instanceId . '[^0-9]'])->pluck('enrollment_id'))
                 ->pluck('enrollment_id')->all();
         }
 
@@ -102,6 +103,11 @@ class AttendanceService
                 $priorStatus = Attendance::where('course_session_id', $sessionId)
                     ->where('enrollment_id', $enrollment->enrollment_id)
                     ->value('status');
+
+                $explicit = in_array($attendance[$enrollment->enrollment_id] ?? null, self::STATUSES, true);
+                if ($finished && !$explicit && !$priorStatus) {
+                    continue;
+                }
 
                 $reclaim = (float) DB::table('bundle_usage_log')
                     ->where('course_session_id', $sessionId)
