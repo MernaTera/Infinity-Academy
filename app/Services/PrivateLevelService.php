@@ -53,9 +53,7 @@ class PrivateLevelService
 
     public function hasPaymentRestriction(Enrollment $enrollment): bool
     {
-        return RestrictionLog::where('enrollment_id', $enrollment->enrollment_id)
-            ->whereNull('released_at')
-            ->exists();
+        return \App\Support\PaymentRestriction::applies($enrollment);
     }
 
     public function handleCourseEnd(Enrollment $enrollment): void

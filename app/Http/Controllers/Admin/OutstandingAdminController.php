@@ -48,7 +48,10 @@ class OutstandingAdminController extends Controller
             'count'             => $withBalance->count(),
             'restricted'        => $withBalance->where('status', 'Restricted')->count(),
             'overdue'           => $withBalance->filter(fn($e) =>
-                $e->installmentSchedules->where('status', 'Overdue')->isNotEmpty()
+                $e->status !== 'Restricted'
+                && $e->installmentSchedules->whereIn('status', ['Pending', 'Overdue'])
+                    ->filter(fn($i) => $i->due_date && \Carbon\Carbon::parse($i->due_date)->startOfDay()->lt(today()))
+                    ->isNotEmpty()
             )->count(),
         ];
 

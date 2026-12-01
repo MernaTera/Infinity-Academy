@@ -268,6 +268,9 @@
                             @endif
                             @if($row['days_overdue'])
                             <div style="font-size:10px;color:#DC2626;margin-top:2px;font-weight:500">{{ $row['days_overdue'] }}d overdue</div>
+                            @if(!$row['is_restricted'] && $row['grace_days_left'])
+                            <div style="font-size:10px;color:#C47010;margin-top:1px">{{ $row['grace_days_left'] }}d left before restriction</div>
+                            @endif
                             @endif
                         @else
                             <span style="color:#93A3BC;font-size:11px">—</span>

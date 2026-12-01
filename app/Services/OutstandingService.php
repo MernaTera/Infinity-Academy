@@ -67,13 +67,19 @@ class OutstandingService
             $activeRestriction = $e->restrictionLogs->first();
             $isRestricted      = $e->restriction_flag || $activeRestriction;
 
-            $daysOverdue = null;
+            $daysOverdue   = null;
+            $graceDaysLeft = null;
             if ($nextInstallment && $nextInstallment->due_date) {
-                $grace     = (int) ($e->paymentPlan?->grace_period_days ?? 0);
-                $graceEnds = \Carbon\Carbon::parse($nextInstallment->due_date)->startOfDay()->addDays($grace);
+                $grace     = (int) \Illuminate\Support\Facades\DB::table('payment_plan')
+                    ->where('payment_plan_id', $e->payment_plan_id)->value('grace_period_days');
+                $dueDate   = \Carbon\Carbon::parse($nextInstallment->due_date)->startOfDay();
+                $graceEnds = $dueDate->copy()->addDays($grace);
                 $today     = now()->startOfDay();
-                if ($today->gt($graceEnds)) {
-                    $daysOverdue = (int) abs($today->diffInDays($graceEnds));
+                if ($today->gt($dueDate)) {
+                    $daysOverdue = (int) abs($today->diffInDays($dueDate));
+                    if ($today->lte($graceEnds)) {
+                        $graceDaysLeft = (int) abs($graceEnds->diffInDays($today)) + 1;
+                    }
                 }
             }
 
@@ -99,6 +105,7 @@ class OutstandingService
                 'is_restricted'    => $isRestricted,
                 'restriction_reason' => $activeRestriction?->reason ?? null,
                 'days_overdue'     => $daysOverdue,
+                'grace_days_left'  => $graceDaysLeft,
                 'cs_name'          => $e->createdByCs?->full_name ?? '—',
                 'enrollment_type'  => $e->enrollment_type,
                 'installments'     => $e->installmentSchedules->map(fn($i) => [
@@ -192,7 +199,7 @@ class OutstandingService
             'total_outstanding' => $rows->where('is_finished', false)->sum('remaining'),
             'total_students'    => $rows->where('is_finished', false)->count(),
             'restricted_count'  => $rows->where('is_restricted', true)->where('is_finished', false)->count(),
-            'overdue_count'     => $rows->whereNotNull('days_overdue')->where('is_finished', false)->count(),
+            'overdue_count'     => $rows->whereNotNull('days_overdue')->where('is_restricted', false)->where('is_finished', false)->count(),
             'finished_count'    => $rows->where('is_finished', true)->count(),
         ];
     }

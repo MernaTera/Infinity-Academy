@@ -124,7 +124,8 @@ class AttendanceService
 
                     $enrollment->hours_remaining = (float) $enrollment->hours_remaining + $reclaim;
 
-                    if ($enrollment->status === 'Restricted' && $enrollment->hours_remaining > 0) {
+                    $paymentRestricted = \App\Support\PaymentRestriction::applies($enrollment);
+                    if ($enrollment->status === 'Restricted' && $enrollment->hours_remaining > 0 && !$paymentRestricted) {
                         $enrollment->status = 'Active';
                         $enrollment->restriction_flag = false;
                     }

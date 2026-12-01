@@ -132,9 +132,16 @@ class OutstandingController extends Controller
 
             $newRemaining = max(0, $enrollment->final_price - $newPaid);
 
+            $grace      = (int) \Illuminate\Support\Facades\DB::table('payment_plan')
+                ->where('payment_plan_id', $enrollment->payment_plan_id)
+                ->value('grace_period_days');
             $hasOverdue = $enrollment->installmentSchedules()
-                ->whereIn('status', ['Overdue', 'Pending'])
-                ->where('due_date', '<', now())
+                ->where(function ($q) use ($grace) {
+                    $q->where('status', 'Overdue')
+                      ->orWhere(fn($qq) => $qq->where('status', 'Pending')
+                          ->whereNotNull('due_date')
+                          ->whereDate('due_date', '<', today()->subDays($grace)));
+                })
                 ->exists();
 
             if (!$hasOverdue) {
@@ -149,7 +156,14 @@ class OutstandingController extends Controller
                     ->where('reason', 'admin_manual')
                     ->exists();
 
-                if ($currentStatus === 'Restricted' && !$hasManualRestriction) {
+                $fresh = $enrollment->fresh();
+                $hoursDepleted = $fresh
+                    && $fresh->enrollment_type === 'Private'
+                    && !$fresh->package_id
+                    && $fresh->hours_remaining !== null
+                    && (float) $fresh->hours_remaining <= 0;
+
+                if ($currentStatus === 'Restricted' && !$hasManualRestriction && !$hoursDepleted) {
                     $enrollment->update([
                         'status'           => 'Active',
                         'restriction_flag' => false,

@@ -214,7 +214,9 @@ class PrivateHoursController extends Controller
             $enrollment->final_price     = round((float) $enrollment->final_price + $price, 2);
             $enrollment->bundle_id       = $bundle->bundle_id;
 
-            if ($wasDepleted && ($enrollment->status === 'Restricted' || $enrollment->restriction_flag)) {
+            $paymentRestricted = \App\Support\PaymentRestriction::applies($enrollment);
+
+            if ($wasDepleted && !$paymentRestricted && ($enrollment->status === 'Restricted' || $enrollment->restriction_flag)) {
                 $enrollment->status = 'Active';
                 $enrollment->restriction_flag = false;
             }

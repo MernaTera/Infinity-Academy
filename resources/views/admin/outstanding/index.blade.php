@@ -203,13 +203,19 @@
                         $paid        = $enrollment->total_paid;
                         $remaining   = $enrollment->remaining_balance;
                         $nextDue     = $enrollment->installmentSchedules->whereIn('status', ['Pending', 'Overdue'])->sortBy('due_date')->first();
-                        $daysOverdue = 0;
+                        $daysOverdue   = 0;
+                        $graceDaysLeft = 0;
                         if ($nextDue && $nextDue->due_date) {
-                            $grace     = (int) ($enrollment->paymentPlan?->grace_period_days ?? 0);
-                            $graceEnds = \Carbon\Carbon::parse($nextDue->due_date)->startOfDay()->addDays($grace);
+                            $grace     = (int) \Illuminate\Support\Facades\DB::table('payment_plan')
+                                ->where('payment_plan_id', $enrollment->payment_plan_id)->value('grace_period_days');
+                            $dueDate   = \Carbon\Carbon::parse($nextDue->due_date)->startOfDay();
+                            $graceEnds = $dueDate->copy()->addDays($grace);
                             $today     = now()->startOfDay();
-                            if ($today->gt($graceEnds)) {
-                                $daysOverdue = (int) abs($today->diffInDays($graceEnds));
+                            if ($today->gt($dueDate)) {
+                                $daysOverdue = (int) abs($today->diffInDays($dueDate));
+                                if ($today->lte($graceEnds)) {
+                                    $graceDaysLeft = (int) abs($graceEnds->diffInDays($today)) + 1;
+                                }
                             }
                         }
                         $hasPendingInstallment = $enrollment->installmentSchedules->whereIn('status', ['Pending', 'Overdue'])->isNotEmpty();
@@ -254,6 +260,9 @@
                                     @endif
                                     @if($daysOverdue > 0)
                                         <div style="font-size:10px;color:#DC2626;margin-top:2px;font-weight:500">{{ $daysOverdue }}d overdue</div>
+                                        @if(!$isRestricted && $graceDaysLeft)
+                                        <div style="font-size:10px;color:#C47010;margin-top:1px">{{ $graceDaysLeft }}d left before restriction</div>
+                                        @endif
                                     @endif
                                 @else
                                     <div style="font-size:11px;color:#93A3BC;font-style:italic;line-height:1.4">
