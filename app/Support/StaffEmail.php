@@ -6,7 +6,7 @@ use Illuminate\Support\Str;
 
 class StaffEmail
 {
-    public const LOCAL_PATTERN = '/^[a-z0-9]+([._-][a-z0-9]+)*$/i';
+    public const LOCAL_PATTERN = '/^[a-z0-9]+([._+-][a-z0-9]+)*$/i';
 
     public static function domain(): string
     {
@@ -49,7 +49,7 @@ class StaffEmail
     public static function messages(): array
     {
         return [
-            'email.regex' => 'Use letters and numbers only (dots, dashes and underscores are allowed in the middle).',
+            'email.regex' => 'Use letters and numbers only (dots, dashes, underscores and + are allowed in the middle).',
             'email.max'   => 'The email name is too long.',
         ];
     }

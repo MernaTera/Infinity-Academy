@@ -429,7 +429,7 @@ public function store(Request $request)
         $request->merge(['email' => \App\Support\StaffEmail::local($request->input('email'))]);
 
         $request->validate([
-            'email'            => \App\Support\StaffEmail::rules($employee->user_id),
+            'email'            => $employee->user ? \App\Support\StaffEmail::rules($employee->user_id) : 'nullable',
             'full_name'        => 'required|string|max:255',
             'salary'           => 'nullable|numeric|min:0',
             'work_start_time'  => 'nullable|date_format:H:i',
@@ -451,7 +451,7 @@ public function store(Request $request)
         $employee->update(['full_name' => $request->full_name, 'salary' => $request->salary]);
 
         $newEmail = \App\Support\StaffEmail::compose($request->email);
-        if ($employee->user && $employee->user->email !== $newEmail) {
+        if ($employee->user && $request->filled('email') && $employee->user->email !== $newEmail) {
             AuditService::updated('users', $employee->user->id, 'email', $employee->user->email, $newEmail);
             $employee->user->update(['email' => $newEmail]);
         }

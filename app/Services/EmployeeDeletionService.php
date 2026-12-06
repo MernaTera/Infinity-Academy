@@ -56,6 +56,10 @@ class EmployeeDeletionService
             $this->csImpact($employee, $branchName, $notes);
         }
 
+        if ($role === 'Student Care' && $employee->status === 'Active' && !$this->hasOtherActive($employee, ['Student Care'])) {
+            $notes[] = ['text' => "This is the only active Student Care in {$branchName}. Private attendance and Student Care reminders will go to the admins only until a new one is added.", 'items' => []];
+        }
+
         $email = $employee->user?->email;
         $notes[] = ['text' => 'Everything already done stays in the history under this name (registrations, payments, revenue, attendance, reports and logs). The account will not be able to log in'
             . ($email ? " and the email {$email} can be used again for a new employee." : '.'), 'items' => []];
@@ -77,6 +81,7 @@ class EmployeeDeletionService
                 ->whereNotIn('status', ['Registered', 'Archived'])
                 ->get();
             foreach ($openLeads as $lead) {
+                $lead->timestamps = false;
                 $lead->update(['owner_cs_id' => null]);
                 $leadService->logHistory($lead, $lead->status, $lead->status, "Lead set public ({$employee->full_name} was deleted)");
             }
@@ -146,12 +151,23 @@ class EmployeeDeletionService
             ];
         }
 
-        $openReports = DB::table('report')
+        $draftOrRejected = DB::table('report')
             ->where('teacher_id', $teacher->teacher_id)
             ->whereIn('status', ['Draft', 'Rejected'])
-            ->count();
-        if ($openReports > 0) {
-            $notes[] = ['text' => "{$openReports} " . Str::plural('report', $openReports) . ' written by this teacher ' . ($openReports > 1 ? 'are' : 'is') . ' still Draft/Rejected and will not be finished by them.', 'items' => []];
+            ->pluck('enrollment_id');
+
+        $notWritten = DB::table('enrollment')
+            ->join('course_instance', 'course_instance.course_instance_id', '=', 'enrollment.course_instance_id')
+            ->where('course_instance.teacher_id', $teacher->teacher_id)
+            ->where('course_instance.status', 'Completed')
+            ->whereDate('course_instance.end_date', '>=', today()->subDays(14))
+            ->whereNotIn('enrollment.status', ['Cancelled', 'Postponed', 'Expired', 'Pending_Approval'])
+            ->whereNotExists(fn($q) => $q->selectRaw('1')->from('report')->whereColumn('report.enrollment_id', 'enrollment.enrollment_id'))
+            ->pluck('enrollment.enrollment_id');
+
+        $pendingReports = $draftOrRejected->merge($notWritten)->unique()->count();
+        if ($pendingReports > 0) {
+            $notes[] = ['text' => "{$pendingReports} " . Str::plural('student', $pendingReports) . ' still ' . ($pendingReports > 1 ? 'need' : 'needs') . ' a report from this teacher (not written yet, draft or rejected). Nobody will be able to finish ' . ($pendingReports > 1 ? 'these reports' : 'this report') . ' after the delete.', 'items' => []];
         }
     }
 
@@ -177,6 +193,10 @@ class EmployeeDeletionService
             $notes[] = ['text' => $text, 'items' => []];
         }
 
+        if ($employee->status === 'Active' && !$this->hasOtherActive($employee, ['Customer Service', 'CS Leader'])) {
+            $notes[] = ['text' => "This is the only active CS in {$branchName}. Add a new CS so the branch can keep taking leads and registrations.", 'items' => []];
+        }
+
         $leads = Lead::withoutGlobalScopes()
             ->where('owner_cs_id', $employee->employee_id)
             ->whereNotIn('status', ['Registered', 'Archived'])
@@ -200,6 +220,16 @@ class EmployeeDeletionService
         if ($requests > 0) {
             $notes[] = ['text' => "{$requests} installment " . Str::plural('request', $requests) . ' by this CS ' . ($requests > 1 ? 'are' : 'is') . ' still pending and will stay in the requests list.', 'items' => []];
         }
+    }
+
+    private function hasOtherActive(Employee $employee, array $roles): bool
+    {
+        return Employee::withoutGlobalScopes()
+            ->where('branch_id', $employee->branch_id)
+            ->where('status', 'Active')
+            ->where('employee_id', '!=', $employee->employee_id)
+            ->whereHas('user.role', fn($q) => $q->whereIn('role_name', $roles))
+            ->exists();
     }
 
     private function result(Employee $employee, ?string $role, array $blockers, array $notes): array

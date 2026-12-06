@@ -56,6 +56,7 @@ class BranchContext
 
         return \App\Models\HR\Employee::withoutGlobalScopes()
             ->where('branch_id', $branchId)
+            ->where('status', 'Active')
             ->whereHas('user.role', fn($q) => $q->where('role_name', 'Admin'))
             ->pluck('employee_id')
             ->map(fn($id) => (int) $id)

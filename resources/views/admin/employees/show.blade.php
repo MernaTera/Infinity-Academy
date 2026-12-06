@@ -350,6 +350,7 @@
                         <label class="field-label">Full Name</label>
                         <input type="text" name="full_name" value="{{ $employee->full_name }}" class="form-control" required>
                     </div>
+                    @if($employee->user)
                     <div class="field-group">
                         <label class="field-label">Email</label>
                         <div class="email-addon">
@@ -357,6 +358,7 @@
                             <span class="email-suffix">{{ \App\Support\StaffEmail::suffix() }}</span>
                         </div>
                     </div>
+                    @endif
                     <div class="field-group">
                         <label class="field-label">Salary (LE)</label>
                         <input type="number" name="salary" value="{{ $employee->salary }}" class="form-control" min="0" step="0.01">
