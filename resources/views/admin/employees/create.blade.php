@@ -42,6 +42,9 @@
 .day-label input:checked ~ *{color:var(--blue)}
 @media(max-width:680px){.form-grid{grid-template-columns:1fr}.create-page{padding:18px 14px}.form-body{padding:18px 20px}}
 
+.email-addon{display:flex;align-items:stretch}
+.email-addon .form-control{border-top-right-radius:0;border-bottom-right-radius:0;flex:1;min-width:0}
+.email-addon .email-suffix{display:flex;align-items:center;padding:0 12px;border:1px solid rgba(27,79,168,0.12);border-left:none;border-radius:0 10px 10px 0;background:rgba(27,79,168,0.05);color:var(--muted);font-size:13px;white-space:nowrap}
 .pw-wrap{position:relative}
 .pw-wrap .form-control{padding-right:42px}
 .pw-toggle{position:absolute;right:6px;top:50%;transform:translateY(-50%);width:30px;height:30px;display:grid;place-items:center;background:transparent;border:none;cursor:pointer;color:#93A3BC;border-radius:8px;transition:color 0.2s,background 0.2s}
@@ -86,7 +89,10 @@
                     </div>
                     <div class="form-field">
                         <label class="form-label">Email <span class="req">*</span></label>
-                        <input type="email" name="email" class="form-control" value="{{ old('email') }}" required autocomplete="off" readonly onfocus="this.removeAttribute('readonly')">
+                        <div class="email-addon">
+                            <input type="text" name="email" class="form-control" value="{{ \App\Support\StaffEmail::local(old('email')) }}" placeholder="email name" required autocomplete="off" autocapitalize="none" spellcheck="false" readonly onfocus="this.removeAttribute('readonly')" oninput="if (this.value.includes('@')) this.value = this.value.split('@')[0]">
+                            <span class="email-suffix">{{ \App\Support\StaffEmail::suffix() }}</span>
+                        </div>
                     </div>
                     <div class="form-field">
                         <label class="form-label">Password <span class="req">*</span></label>

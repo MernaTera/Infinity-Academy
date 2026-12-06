@@ -104,6 +104,9 @@
 
 .pw-wrap{position:relative}
 .pw-wrap .form-control{padding-right:42px}
+.email-addon{display:flex;align-items:stretch}
+.email-addon .form-control{border-top-right-radius:0;border-bottom-right-radius:0;flex:1;min-width:0}
+.email-addon .email-suffix{display:flex;align-items:center;padding:0 12px;border:1.5px solid rgba(27,79,168,0.12);border-left:none;border-radius:0 10px 10px 0;background:rgba(27,79,168,0.05);color:var(--muted);font-size:13px;white-space:nowrap}
 .pw-toggle{position:absolute;right:6px;top:50%;transform:translateY(-50%);width:30px;height:30px;display:grid;place-items:center;background:transparent;border:none;cursor:pointer;color:#93A3BC;border-radius:8px;transition:color 0.2s,background 0.2s}
 .pw-toggle:hover{color:#1B4FA8;background:rgba(27,79,168,0.08)}
 .pw-toggle .eye-off{display:none}
@@ -156,6 +159,9 @@
     @if($errors->any())
     <div class="alert-error">{{ $errors->first() }}</div>
     @endif
+    @if($employee->status === 'Deleted')
+    <div class="alert-error">This employee was deleted. Their history stays in the system, but the account can't be edited or used to log in.</div>
+    @endif
 
     @php
         $roleName  = $employee->user?->role?->role_name ?? '—';
@@ -176,7 +182,7 @@
             </div>
             <div style="flex:1;">
                 <div style="font-size:18px;font-weight:600;">{{ $employee->full_name }}</div>
-                <div style="font-size:12px;color:var(--muted);margin-top:2px;">{{ $employee->user?->email ?? '—' }}</div>
+                <div style="font-size:12px;color:var(--muted);margin-top:2px;">{{ $employee->status === 'Deleted' ? 'Deleted account' : ($employee->user?->email ?? '—') }}</div>
                 <div style="display:flex;align-items:center;gap:10px;margin-top:8px;flex-wrap:wrap;">
 
                     <span class="role-badge {{ $roleCls }}">{{ $roleName === 'CS Leader' ? 'Customer Service' : $roleName }}</span>
@@ -186,7 +192,7 @@
                     @if($employee->status === 'Active')
                         <span class="status-active"><div class="dot"></div> Active</span>
                     @else
-                        <span class="status-inactive"><div class="dot"></div> Inactive</span>
+                        <span class="status-inactive"><div class="dot"></div> {{ $employee->status }}</span>
                     @endif
                     <span style="font-size:10px;color:var(--faint);">{{ $employee->branch?->name ?? '—' }}</span>
                 </div>
@@ -327,6 +333,7 @@
     </div>
     @endif
 
+    @if($employee->status !== 'Deleted')
     <div class="pcard">
         <div class="pcard-header">
             <div class="pcard-title">Edit Employee</div>
@@ -342,6 +349,13 @@
                     <div class="field-group">
                         <label class="field-label">Full Name</label>
                         <input type="text" name="full_name" value="{{ $employee->full_name }}" class="form-control" required>
+                    </div>
+                    <div class="field-group">
+                        <label class="field-label">Email</label>
+                        <div class="email-addon">
+                            <input type="text" name="email" value="{{ \App\Support\StaffEmail::local(old('email', $employee->user?->email)) }}" class="form-control" required autocomplete="off" autocapitalize="none" spellcheck="false" oninput="if (this.value.includes('@')) this.value = this.value.split('@')[0]">
+                            <span class="email-suffix">{{ \App\Support\StaffEmail::suffix() }}</span>
+                        </div>
                     </div>
                     <div class="field-group">
                         <label class="field-label">Salary (LE)</label>
@@ -486,10 +500,14 @@
                     {{ $employee->status === 'Active' ? '⊗ Deactivate Account' : '✓ Activate Account' }}
                 </button>
             </form>
+            <button type="button" class="btn-danger-outline btn-delete" style="margin-left:8px;" onclick="openEmployeeDelete({{ $employee->employee_id }})">Delete Employee</button>
         </div>
     </div>
+    @endif
 
 </div>
+
+@include('admin.employees.partials.delete-modal')
 
 <script>
 function toggleEmpPassword() {

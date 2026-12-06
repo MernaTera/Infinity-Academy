@@ -19,6 +19,13 @@ class LoginRequest extends FormRequest
         return true;
     }
 
+    protected function prepareForValidation(): void
+    {
+        if ($this->filled('email')) {
+            $this->merge(['email' => \App\Support\StaffEmail::compose($this->input('email'))]);
+        }
+    }
+
     /**
      * Get the validation rules that apply to the request.
      *

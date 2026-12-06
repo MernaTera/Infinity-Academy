@@ -208,6 +208,7 @@
                                     {{ $emp->status === 'Active' ? 'Deactivate' : 'Activate' }}
                                 </button>
                             </form>
+                            <button type="button" class="btn-sm btn-delete" onclick="openEmployeeDelete({{ $emp->employee_id }})">Delete</button>
                         </div>
                     </td>
                 </tr>
@@ -227,6 +228,8 @@
     @endif
 
 </div>
+
+@include('admin.employees.partials.delete-modal')
 
 <script>
 document.getElementById('empSearch').addEventListener('input', function() {

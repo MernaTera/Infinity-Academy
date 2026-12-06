@@ -86,6 +86,7 @@
         .input-wrap input.is-error { border-color: var(--error); background: rgba(239,68,68,0.05); }
         .input-wrap input.is-error:focus { box-shadow: 0 0 0 4px rgba(239,68,68,0.12); }
         .input-wrap.has-error .icon { color: var(--error); }
+        .input-wrap .email-suffix { position: absolute; right: 14px; top: 50%; transform: translateY(-50%); font-size: 14px; color: var(--muted); pointer-events: none; }
 
         .pw-toggle { position: absolute; right: 8px; top: 50%; transform: translateY(-50%); width: 32px; height: 32px; display: grid; place-items: center; background: transparent; border: none; cursor: pointer; color: var(--faint); border-radius: 8px; transition: color 0.2s, background 0.2s; }
         .pw-toggle:hover { color: var(--blue); background: rgba(27,79,168,0.08); }
@@ -170,12 +171,16 @@
                             <path d="m22 7-8.97 5.7a1.94 1.94 0 0 1-2.06 0L2 7"/>
                         </svg>
                         <input
-                            id="email" type="email" name="email"
-                            placeholder="name@infinity.com"
-                            value="{{ old('email') }}"
-                            autocomplete="email"
+                            id="email" type="text" name="email"
+                            placeholder="name"
+                            value="{{ \App\Support\StaffEmail::local(old('email')) }}"
+                            autocomplete="username"
+                            autocapitalize="none" spellcheck="false"
+                            style="padding-right: calc({{ strlen(\App\Support\StaffEmail::suffix()) }}ch + 24px)"
+                            oninput="if (this.value.includes('@')) this.value = this.value.split('@')[0]"
                             class="{{ $errors->has('email') ? 'is-error' : '' }}"
                             required autofocus>
+                        <span class="email-suffix">{{ \App\Support\StaffEmail::suffix() }}</span>
                     </div>
                     @error('email')
                         <div class="field-error">

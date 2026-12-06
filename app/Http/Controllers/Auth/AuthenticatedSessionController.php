@@ -42,7 +42,7 @@ class AuthenticatedSessionController extends Controller
         }
 
         if ($user->isLocked()) {
-            $remaining = now()->diffInMinutes($user->locked_until, false);
+            $remaining = $user->lockMinutesLeft();
             return back()
                 ->withErrors(['email' => "Account temporarily locked. Try again in {$remaining} minute(s)."])
                 ->withInput($request->only('email'));
@@ -53,11 +53,11 @@ class AuthenticatedSessionController extends Controller
         if (!Auth::attempt($credentials, $request->boolean('remember'))) {
             $user->recordFailedLogin();
 
-            $attemptsLeft = 5 - $user->fresh()->failed_attempts;
+            $attemptsLeft = \App\Models\Auth\User::MAX_LOGIN_ATTEMPTS - $user->fresh()->failed_attempts;
 
             if ($attemptsLeft <= 0) {
                 return back()
-                    ->withErrors(['email' => 'Too many failed attempts. Account locked for 15 minutes.'])
+                    ->withErrors(['email' => 'Too many failed attempts. Account locked for ' . \App\Models\Auth\User::LOCK_MINUTES . ' minutes.'])
                     ->withInput($request->only('email'));
             }
 

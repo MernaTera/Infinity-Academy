@@ -147,13 +147,25 @@ class User extends Authenticatable
         return $this->locked_until && $this->locked_until->isFuture();
     }
 
+    public const MAX_LOGIN_ATTEMPTS = 10;
+    public const LOCK_MINUTES = 15;
+
     public function recordFailedLogin(): void
     {
+        if ($this->locked_until && $this->locked_until->isPast()) {
+            $this->update(['failed_attempts' => 0, 'locked_until' => null]);
+        }
+
         $this->increment('failed_attempts');
 
-        if ($this->fresh()->failed_attempts >= 5) {
-            $this->update(['locked_until' => now()->addMinutes(15)]);
+        if ($this->fresh()->failed_attempts >= self::MAX_LOGIN_ATTEMPTS) {
+            $this->update(['locked_until' => now()->addMinutes(self::LOCK_MINUTES)]);
         }
+    }
+
+    public function lockMinutesLeft(): int
+    {
+        return $this->isLocked() ? max(1, (int) ceil(now()->diffInSeconds($this->locked_until, false) / 60)) : 0;
     }
 
     // ─────────────────────────────────────────

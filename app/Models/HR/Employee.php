@@ -113,5 +113,10 @@ class Employee extends Model
 	{
 		return $query->where('status','Active');
 	}
+
+	public function scopeNotDeleted($query)
+	{
+		return $query->where('status', '!=', 'Deleted');
+	}
     
 }

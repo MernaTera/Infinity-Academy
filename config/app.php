@@ -67,6 +67,8 @@ return [
 
     'timezone' => 'Africa/Cairo',
 
+    'staff_email_domain' => env('STAFF_EMAIL_DOMAIN', 'infinity.com'),
+
     /*
     |--------------------------------------------------------------------------
     | Application Locale Configuration

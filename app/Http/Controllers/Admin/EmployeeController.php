@@ -30,6 +30,7 @@ class EmployeeController extends Controller
         $statusFilter = $request->query('status');
 
         $employees = Employee::with(['user.role', 'teacher'])
+            ->notDeleted()
             ->when($statusFilter, fn($q) =>
                 $q->where('status', $statusFilter))
             ->when($roleFilter, fn($q) =>
@@ -43,13 +44,13 @@ class EmployeeController extends Controller
         $roles = Role::where('role_name', '!=', 'Admin')->get();
 
         $stats = [
-            'total'    => Employee::count(),
+            'total'    => Employee::notDeleted()->count(),
             'active'   => Employee::where('status', 'Active')->count(),
             'inactive' => Employee::where('status', 'Inactive')->count(),
-            'cs'       => Employee::whereHas('user.role', fn($q) => $q->whereIn('role_name', ['Customer Service', 'CS Leader']))->count(),
-            'teachers' => Employee::whereHas('user.role', fn($q) => $q->where('role_name', 'Teacher'))->count(),
-            'sc'       => Employee::whereHas('user.role', fn($q) => $q->where('role_name', 'Student Care'))->count(),
-            'admin'    => Employee::whereHas('user.role', fn($q) => $q->where('role_name', 'Admin'))->count(),
+            'cs'       => Employee::notDeleted()->whereHas('user.role', fn($q) => $q->whereIn('role_name', ['Customer Service', 'CS Leader']))->count(),
+            'teachers' => Employee::notDeleted()->whereHas('user.role', fn($q) => $q->where('role_name', 'Teacher'))->count(),
+            'sc'       => Employee::notDeleted()->whereHas('user.role', fn($q) => $q->where('role_name', 'Student Care'))->count(),
+            'admin'    => Employee::notDeleted()->whereHas('user.role', fn($q) => $q->where('role_name', 'Admin'))->count(),
 
         ];
 
@@ -82,9 +83,11 @@ class EmployeeController extends Controller
     */
 public function store(Request $request)
     {
+        $request->merge(['email' => \App\Support\StaffEmail::local($request->input('email'))]);
+
         $request->validate([
             'name'             => 'required|string|max:255',
-            'email'            => 'required|email|unique:users,email',
+            'email'            => \App\Support\StaffEmail::rules(),
             'password'         => 'required|min:8',
             'role_id'          => 'required|exists:role,role_id',
             'branch_id'        => 'required|exists:branch,branch_id,is_active,1',
@@ -98,13 +101,13 @@ public function store(Request $request)
             'availability'     => 'nullable|array',
             'availability.*'   => 'string',
             'target_amount'    => 'nullable|numeric|min:0',
-        ]);
+        ], \App\Support\StaffEmail::messages());
 
         DB::transaction(function () use ($request) {
 
             $user = User::create([
                 'name'      => $request->name,
-                'email'     => $request->email,
+                'email'     => \App\Support\StaffEmail::compose($request->email),
                 'password'  => Hash::make($request->password),
                 'role_id'   => $request->role_id,
                 'is_active' => true,
@@ -238,6 +241,10 @@ public function store(Request $request)
 
     public function assignContract(Request $request, $id)
     {
+        if ($blocked = $this->deletedGuard($id)) {
+            return $blocked;
+        }
+
         $request->validate([
             'contract_type_id' => 'required|exists:contract_type,contract_type_id',
             'patch_id'         => 'required|exists:patch,patch_id',
@@ -272,6 +279,10 @@ public function store(Request $request)
 
     public function update(Request $request, $id)
     {
+        if ($blocked = $this->deletedGuard($id)) {
+            return $blocked;
+        }
+
         $employee = Employee::with('user')->findOrFail($id);
 
         if ($request->status === 'Inactive' && $employee->status === 'Active') {
@@ -316,6 +327,9 @@ public function store(Request $request)
     public function toggle($id)
     {
         $employee  = Employee::with('user')->findOrFail($id);
+        if ($employee->status === 'Deleted') {
+            return back()->with('error', 'This employee was deleted.');
+        }
         $newStatus = $employee->status === 'Active' ? 'Inactive' : 'Active';
 
         if ($newStatus === 'Inactive') {
@@ -345,6 +359,10 @@ public function store(Request $request)
 
     public function updateProfile(Request $request, $id)
     {
+        if ($blocked = $this->deletedGuard($id)) {
+            return $blocked;
+        }
+
         $request->validate([
             'full_name'     => 'required|string|max:255',
             'english_level_id' => 'nullable|exists:english_level,english_level_id',
@@ -380,6 +398,10 @@ public function store(Request $request)
 
     public function updateAvailability(Request $request, $id)
     {
+        if ($blocked = $this->deletedGuard($id)) {
+            return $blocked;
+        }
+
         $employee = Employee::findOrFail($id);
         $teacher  = \App\Models\HR\Teacher::where('employee_id', $employee->employee_id)->firstOrFail();
 
@@ -399,7 +421,15 @@ public function store(Request $request)
 
     public function updateAll(Request $request, $id)
     {
+        $employee = Employee::with(['user','teacher'])->findOrFail($id);
+        if ($employee->status === 'Deleted') {
+            return back()->with('error', 'This employee was deleted.');
+        }
+
+        $request->merge(['email' => \App\Support\StaffEmail::local($request->input('email'))]);
+
         $request->validate([
+            'email'            => \App\Support\StaffEmail::rules($employee->user_id),
             'full_name'        => 'required|string|max:255',
             'salary'           => 'nullable|numeric|min:0',
             'work_start_time'  => 'nullable|date_format:H:i',
@@ -409,17 +439,22 @@ public function store(Request $request)
             'patch_id'         => 'nullable|exists:patch,patch_id',
             'target_amount'    => 'nullable|numeric|min:0',
             'target_month'     => 'nullable|string',
-        ]);
+        ], \App\Support\StaffEmail::messages());
 
         if ($request->role_name === 'Teacher' && ($request->filled('contract_type_id') xor $request->filled('patch_id'))) {
             return back()->withInput($request->except('new_password'))
                 ->with('error', 'To change the contract, choose both the contract type and the patch.');
         }
 
-        $employee = Employee::with(['user','teacher'])->findOrFail($id);
         $adminId  = Employee::where('user_id', auth()->id())->value('employee_id');
 
         $employee->update(['full_name' => $request->full_name, 'salary' => $request->salary]);
+
+        $newEmail = \App\Support\StaffEmail::compose($request->email);
+        if ($employee->user && $employee->user->email !== $newEmail) {
+            AuditService::updated('users', $employee->user->id, 'email', $employee->user->email, $newEmail);
+            $employee->user->update(['email' => $newEmail]);
+        }
         if (in_array($request->role_name, ['Customer Service', 'CS Leader', 'Student Care'])) {
             $employee->update([
                 'work_start_time' => $request->work_start_time ?: null,
@@ -486,6 +521,33 @@ public function store(Request $request)
                 $employee->user->update(['role_id' => $targetRole->role_id]);
             }
         }
+    }
+
+    public function deleteCheck($id)
+    {
+        $employee = Employee::with(['user.role', 'branch'])->findOrFail($id);
+
+        return response()->json(app(\App\Services\EmployeeDeletionService::class)->impact($employee, auth()->id()));
+    }
+
+    public function destroy($id)
+    {
+        $employee = Employee::with(['user.role', 'branch'])->findOrFail($id);
+
+        try {
+            app(\App\Services\EmployeeDeletionService::class)->archive($employee, auth()->id());
+        } catch (\RuntimeException $e) {
+            return back()->with('error', $e->getMessage());
+        }
+
+        return redirect()->route('admin.employees.index')->with('success', "{$employee->full_name} was deleted.");
+    }
+
+    private function deletedGuard($id): ?\Illuminate\Http\RedirectResponse
+    {
+        return Employee::whereKey($id)->where('status', 'Deleted')->exists()
+            ? back()->with('error', 'This employee was deleted.')
+            : null;
     }
 
     private function activeCoursesBlockMessage(Employee $employee): ?string

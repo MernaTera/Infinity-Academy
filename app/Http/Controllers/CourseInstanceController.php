@@ -81,7 +81,7 @@ class CourseInstanceController extends Controller
                         ->latest('end_date')->limit(40)->get();
 
         $templates = CourseTemplate::all();
-        $teachers  = Teacher::whereHas('employee')->with('employee')->get();
+        $teachers  = Teacher::whereHas('employee', fn($q) => $q->notDeleted())->with('employee')->get();
         $patches   = Patch::whereIn('status', ['Active', 'Upcoming'])->get();
         $branches  = Branch::where('is_active', true)->orderBy('name')->get();
         $rooms     = Room::all();
@@ -937,7 +937,7 @@ class CourseInstanceController extends Controller
         if (!$course || !$course->english_level_id) return response()->json([]);
         return response()->json(
             Teacher::where('english_level_id', '>=', $course->english_level_id)
-                ->whereHas('employee')
+                ->whereHas('employee', fn($q) => $q->notDeleted())
                 ->with('employee')->get()
         );
     }
