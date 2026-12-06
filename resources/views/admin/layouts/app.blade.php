@@ -22,5 +22,7 @@
     </div>
 @include('partials.realtime-notifications')
 @include('partials.form-lock')
+@include('admin.partials.bold-font')
+@include('admin.partials.min-font-size')
 </body>
 </html>
