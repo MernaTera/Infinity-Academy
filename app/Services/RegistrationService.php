@@ -38,8 +38,13 @@ class RegistrationService
 
         $enrollment = DB::transaction(function () use ($data, &$pendingNotifications) {
 
+            $plan = PaymentPlan::where('is_active', true)->find($data['payment_plan_id'] ?? null);
+            if (!$plan) {
+                throw new BusinessValidationException('The selected payment plan is no longer available. Please refresh the page and pick another plan.');
+            }
+
             $this->validateBusiness($data);
-            $this->validatePatchOptionAvailability($data); 
+            $data['course_instance_id'] = $this->validatePatchOptionAvailability($data);
             $this->validateTeacherAvailability($data);
             $this->validateNoConflict($data);
             $this->validatePatch($data);
@@ -50,14 +55,16 @@ class RegistrationService
             $student = $lead->student_id ? Student::find($lead->student_id) : null;
 
             if ($student) {
-                $student->update([
-                    'full_name' => $lead->full_name,
-                    'email'     => $lead->email,
-                    'birthdate' => $lead->birthdate,
-                    'degree'    => $lead->degree,
-                    'location'  => $lead->location,
-                    'is_active' => true,
-                ]);
+                $student->update(array_merge(
+                    array_filter([
+                        'full_name' => $lead->full_name,
+                        'email'     => $lead->email,
+                        'birthdate' => $lead->birthdate,
+                        'degree'    => $lead->degree,
+                        'location'  => $lead->location,
+                    ], fn($value) => $value !== null && $value !== ''),
+                    ['is_active' => true]
+                ));
             } else {
                 $student = Student::create([
                     'full_name'     => $lead->full_name,
@@ -70,6 +77,7 @@ class RegistrationService
             }
 
             StudentPhone::where('phone_number', $lead->phone)->delete();
+            StudentPhone::where('student_id', $student->student_id)->update(['is_primary' => false]);
             StudentPhone::create([
                 'student_id'   => $student->student_id,
                 'phone_number' => $lead->phone,
@@ -94,6 +102,9 @@ class RegistrationService
                     ->where('student_id', $student->student_id)
                     ->whereNotNull('package_id')
                     ->where('package_units_remaining', '>', 0)
+                    ->whereHas('levelPackage', fn($q) => $q->withoutGlobalScopes()->where(fn($c) => $c
+                        ->whereNull('course_template_id')
+                        ->orWhere('course_template_id', $data['course_template_id'])))
                     ->orderByDesc('enrollment_id')
                     ->first();
 
@@ -155,6 +166,22 @@ class RegistrationService
                 $pricing['final_price'] = 0;
             }
             $data['final_price'] = $pricing['final_price'];
+            $data['discount_value'] = (empty($data['package_id']) && empty($data['_pkg_continue_from']) && empty($data['_resume_from']))
+                ? (float) ($pricing['discount'] ?? 0)
+                : 0;
+
+            if (strtolower($data['type']) === 'private' && empty($data['bundle_id']) && empty($data['_resume_from'])) {
+                $leftover = (float) Enrollment::where('student_id', $student->student_id)
+                    ->where('enrollment_type', 'Private')
+                    ->where('status', 'Completed')
+                    ->where('hours_remaining', '>', 0)
+                    ->sum('hours_remaining');
+                if ($leftover <= 0) {
+                    throw new BusinessValidationException('Please select a bundle for this private registration.');
+                }
+            }
+
+            $this->validateDeposit($data, $plan);
 
             $enrollment = $this->createEnrollment($student, $data, $patchData);
             $this->attachMaterials($enrollment, $data);
@@ -175,8 +202,7 @@ class RegistrationService
                 $enrollment->update(['placement_test_id' => $test->test_id]);
             }
 
-            $plan             = PaymentPlan::find($data['payment_plan_id']);
-            $requiresApproval = $plan && $plan->requires_admin_approval;
+            $requiresApproval = (bool) $plan->requires_admin_approval;
 
             if ($requiresApproval) {
                 \App\Models\Finance\InstallmentApprovalLog::create([
@@ -186,17 +212,13 @@ class RegistrationService
                     'status'           => 'Pending',
                 ]);
 
-                $admins = \App\Models\Auth\User::whereHas('role', fn($q) =>
-                    $q->where('role_name', 'Admin')
-                )->whereHas('employee', fn($q) =>
-                    $q->where('branch_id', $enrollment->branch_id)
-                )->get();
+                $adminEmployeeIds = \App\Support\BranchContext::adminEmployeeIdsForBranch($enrollment->branch_id);
 
                 $csName      = auth()->user()->name ?? 'CS';
                 $studentName = $lead->full_name ?? 'a student';
 
-                foreach ($admins as $admin) {
-                    $adminEmployee = Employee::where('user_id', $admin->id)->first();
+                foreach ($adminEmployeeIds as $adminEmployeeId) {
+                    $adminEmployee = Employee::withoutGlobalScopes()->find($adminEmployeeId);
                     if ($adminEmployee) {
                         $courseName = \App\Models\Academic\CourseTemplate::find($data['course_template_id'])?->name ?? 'a course';
                         $planName   = $plan->name ?? 'installment plan';
@@ -282,6 +304,7 @@ class RegistrationService
                     'preferred_type'          => $preferredType,
                     'preferred_delivery_type' => $enrollment->enrollment_type,
                     'preferred_delivery_mood' => $enrollment->delivery_mood,
+                    'preferred_days'          => $enrollment->enrollment_type === 'Private' ? ($data['day'] ?? null) : null,
                     'preferred_start_date'    => $preferredType === 'Specific_Date'
                         ? ($patchData['date'] ?? $data['custom_date'] ?? null)
                         : null,
@@ -358,7 +381,7 @@ class RegistrationService
     {
         if ($data['patch_option'] === 'current') {
             return [
-                'patch_id' => $data['patch_id'],
+                'patch_id' => $data['patch_id'] ?? null,
                 'type'     => 'direct'
             ];
         }
@@ -438,19 +461,19 @@ class RegistrationService
         } elseif (!empty($data['package_id'])) {
             $package = \App\Models\Finance\LevelPackage::find($data['package_id']);
             if ($package) {
-                $carriedUnits = (int) Enrollment::where('student_id', $student->student_id)
+                $sameCoursePackages = Enrollment::where('student_id', $student->student_id)
                     ->whereNotNull('package_id')
                     ->where('package_units_remaining', '>', 0)
-                    ->sum('package_units_remaining');
+                    ->whereHas('levelPackage', fn($q) => $q->withoutGlobalScopes()->where(fn($c) => $c
+                        ->whereNull('course_template_id')
+                        ->orWhere('course_template_id', $data['course_template_id'])));
+                $carriedUnits = (int) (clone $sameCoursePackages)->sum('package_units_remaining');
 
                 $packageId    = $package->package_id;
                 $packageUnits = max(0, (int) $package->levels_count + $carriedUnits - 1);
 
                 if ($carriedUnits > 0) {
-                    Enrollment::where('student_id', $student->student_id)
-                        ->whereNotNull('package_id')
-                        ->where('package_units_remaining', '>', 0)
-                        ->update(['package_units_remaining' => 0]);
+                    $sameCoursePackages->update(['package_units_remaining' => 0]);
                 }
             }
         } elseif (!empty($data['_pkg_continue_from'])) {
@@ -523,12 +546,12 @@ class RegistrationService
         }
     }
 
-    private function validatePatchOptionAvailability($data)
+    private function validatePatchOptionAvailability($data): ?int
     {
         $patchOption = $data['patch_option'] ?? null;
 
         if ($patchOption !== 'current') {
-            return;
+            return null;
         }
 
         $type = ucfirst(strtolower($data['type'] ?? ''));
@@ -545,7 +568,7 @@ class RegistrationService
         $currentOption = collect($options)->firstWhere('type', 'current');
 
         if (!$currentOption) {
-            throw new \Exception(
+            throw new BusinessValidationException(
                 'The Current Patch option is no longer available for this course/level/mode. '
                 . 'Please refresh and choose Next Patch or a specific date.'
             );
@@ -558,10 +581,12 @@ class RegistrationService
 
             if ($expectedInstanceId && $submittedInstanceId
                 && (int) $submittedInstanceId !== (int) $expectedInstanceId) {
-                throw new \Exception(
+                throw new BusinessValidationException(
                     'The selected course group has changed. Please refresh the form and try again.'
                 );
             }
+
+            return $expectedInstanceId ? (int) $expectedInstanceId : null;
         }
 
         if (($currentOption['case'] ?? null) === 'B') {
@@ -606,6 +631,34 @@ class RegistrationService
                     );
                 }
             }
+        }
+
+        return null;
+    }
+
+    private function validateDeposit(array $data, PaymentPlan $plan): void
+    {
+        $courseDeposit = round((float) $data['final_price'] * (float) $plan->deposit_percentage / 100, 2);
+        $testFee       = (float) ($data['test_fee'] ?? 0);
+
+        $materialIds = collect($data['material_ids'] ?? [])->map(fn($id) => (int) $id)->filter()->unique();
+        $materialPrice = $materialIds->isNotEmpty()
+            ? (float) Material::whereIn('material_id', $materialIds)->where('is_active', true)->sum('price')
+            : 0.0;
+
+        $required = round($courseDeposit + $testFee + $materialPrice, 2);
+        $paid = round(collect($data['deposit_methods'] ?? [])->sum(fn($m) => max(0, (float) ($m['amount'] ?? 0))), 2);
+
+        if ($required <= 0.001 && $paid <= 0.001) {
+            return;
+        }
+
+        if ($required > 0.001 && $paid <= 0.001) {
+            throw new BusinessValidationException("At least one payment method with a positive amount is required (required deposit: {$required} LE).");
+        }
+
+        if (abs($paid - $required) > 0.01) {
+            throw new BusinessValidationException("Deposit total ({$paid} LE) must equal required ({$required} LE).");
         }
     }
 
@@ -740,7 +793,7 @@ private function createFinancialRecords($enrollment, $data, $pricing, $patch)
         $branchId = $csEmployee?->branch_id ?? $patch?->branch_id;
 
         if (!$branchId) {
-            throw new \Exception(
+            throw new BusinessValidationException(
                 'Branch resolution failed: the CS employee has no branch and no patch branch is available. '
                 . 'Please assign a branch to the CS account.'
             );

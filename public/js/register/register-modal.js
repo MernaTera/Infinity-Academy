@@ -152,7 +152,8 @@ document.addEventListener('DOMContentLoaded', function() {
             pricing.courseDiscount   = parseFloat(data.discount     || 0);
             pricing.courseFinalPrice = parseFloat(data.final_price  || 0);
 
-            if (window.__pkgContinuation && typeInput.value === 'group') {
+            if (window.__pkgContinuation && typeInput.value === 'group'
+                && (!window.__pkgContinuationCourse || String(window.__pkgContinuationCourse) === String(course.value))) {
                 pricing.courseBasePrice  = 0;
                 pricing.courseDiscount   = 0;
                 pricing.courseFinalPrice = 0;
@@ -698,6 +699,14 @@ function recalcMaterials() {
             if (!paymentSelect?.value) {
                 await infConfirm.show({ label:'Validation', title:'Missing Payment Plan',
                     message:'Please select a payment plan before continuing.', okText:'OK' });
+                return;
+            }
+
+            const chosenType = document.querySelector('input[name="type"]:checked')?.value;
+            const leftoverHours = parseFloat(bundle?.dataset?.leftover || 0);
+            if (chosenType === 'private' && !bundle?.value && leftoverHours <= 0 && !window.__resume) {
+                await infConfirm.show({ label:'Validation', title:'Missing Bundle',
+                    message:'Please select a bundle for this private registration.', okText:'OK' });
                 return;
             }
 

@@ -70,7 +70,8 @@ class InstallmentApprovalController extends Controller
 
             $enrollment->update(['status' => $isCurrentPatch ? 'Active' : 'Waiting']);
 
-            $remaining      = $enrollment->final_price * (1 - $plan->deposit_percentage / 100);
+            $deposit        = round((float) $enrollment->final_price * (float) $plan->deposit_percentage / 100, 2);
+            $remaining      = round((float) $enrollment->final_price - $deposit, 2);
             $installmentAmt = $plan->installment_count > 0
                 ? round($remaining / $plan->installment_count, 2)
                 : 0;
@@ -88,6 +89,9 @@ class InstallmentApprovalController extends Controller
             InstallmentSchedule::where('enrollment_id', $enrollment->enrollment_id)->delete();
 
             for ($i = 1; $i <= $plan->installment_count; $i++) {
+                $thisAmount = ($i === (int) $plan->installment_count)
+                    ? round($remaining - ($installmentAmt * ($plan->installment_count - 1)), 2)
+                    : $installmentAmt;
 
                 $tx = FinancialTransaction::create([
                     'enrollment_id'          => $enrollment->enrollment_id,
@@ -95,7 +99,7 @@ class InstallmentApprovalController extends Controller
                     'branch_id'              => $branchId,
                     'transaction_type'       => 'Installment',
                     'transaction_category'   => 'Course',
-                    'amount'                 => $installmentAmt,
+                    'amount'                 => $thisAmount,
                     'payment_method'         => 'Cash',
                     'created_by_employee_id' => $adminEmployee?->employee_id,
                 ]);
@@ -105,7 +109,7 @@ class InstallmentApprovalController extends Controller
                     'transaction_id'     => $tx->transaction_id,
                     'installment_number' => $i,
                     'due_date'           => null,
-                    'amount'             => $installmentAmt,
+                    'amount'             => $thisAmount,
                     'status'             => 'Pending',
                 ]);
             }
@@ -145,6 +149,7 @@ class InstallmentApprovalController extends Controller
                     'preferred_delivery_type' => $waitingMeta['preferred_delivery_type'] ?? null,
                     'preferred_delivery_mood' => $waitingMeta['preferred_delivery_mood'] ?? null,
                     'preferred_start_date'    => $waitingMeta['preferred_start_date']    ?? null,
+                    'preferred_days'          => $waitingMeta['preferred_days']          ?? null,
                     'status'                  => ($isCurrentPatch && !empty($enrollment->course_instance_id)) ? 'Assigned' : 'Active',
                     'notes'                   => $waitingMeta['notes']                   ?? null,
                     'created_by_cs_id'        => $log->request_by_cs_id,
@@ -250,10 +255,7 @@ class InstallmentApprovalController extends Controller
             if ($lead) {
                 $studentName = $lead->full_name;
                 if (!$hasOtherEnrollments) {
-                    $lead->update([
-                        'student_id' => null,
-                        'status'     => 'Call_Again',
-                    ]);
+                    $lead->update(['status' => 'Call_Again']);
                 }
             }
             if (!$hasOtherEnrollments) {
@@ -290,11 +292,6 @@ class InstallmentApprovalController extends Controller
                     'installment_rejected',
                     $enrollmentId
                 );
-            }
-            if ($rejectedStudentId && !$hasOtherEnrollments) {
-                \App\Models\Student\Student::withoutGlobalScope('branch')
-                    ->where('student_id', $rejectedStudentId)
-                    ->delete();
             }
         });
 

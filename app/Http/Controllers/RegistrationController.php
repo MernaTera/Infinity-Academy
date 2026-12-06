@@ -78,6 +78,8 @@ class RegistrationController extends Controller
 
             if ($pkgEnrollment && $pkgEnrollment->levelPackage) {
                 $packageInfo = [
+                    'course_template_id' => $pkgEnrollment->levelPackage->course_template_id,
+                    'course_name'        => $pkgEnrollment->levelPackage->courseTemplate?->name,
                     'name'      => $pkgEnrollment->levelPackage->name,
                     'remaining' => (int) $pkgEnrollment->package_units_remaining,
                     'total'     => (int) $pkgEnrollment->levelPackage->levels_count,
@@ -164,7 +166,7 @@ class RegistrationController extends Controller
                     'final_price'        => 'required|numeric|min:0',
                     'discount_value'     => 'nullable|numeric|min:0',                
                     'test_fee'           => 'nullable|numeric|min:0',
-                    'test_score'         => 'nullable|string|max:50',
+                    'test_score'         => 'nullable|numeric|min:0|max:999.99',
 
                     'deposit_methods'            => 'nullable|array',
                     'deposit_methods.*.method'   => 'nullable|in:Cash,Instapay,Vodafone_Cash',
@@ -212,6 +214,14 @@ class RegistrationController extends Controller
 
             if (!$oldEnr) {
                 return $failValidation(['resume_postponement_id' => 'This postponement can no longer be resumed.']);
+            }
+
+            if ((int) $oldEnr->course_template_id !== (int) $request->course_template_id) {
+                return $failValidation(['course_template_id' => 'A free resume must be in the same course that was postponed.']);
+            }
+
+            if (strtolower((string) $oldEnr->enrollment_type) !== strtolower((string) $request->type)) {
+                return $failValidation(['type' => 'A free resume must keep the same type (group or private) that was postponed.']);
             }
 
             $request->merge(['final_price' => 0, 'discount_value' => 0]);
@@ -274,40 +284,7 @@ class RegistrationController extends Controller
             }
         }
 
-        $plan          = \App\Models\Finance\PaymentPlan::find($request->payment_plan_id);
-        $finalPrice    = (float) $request->final_price;
-        $testFee       = (float) $request->test_fee;
-
-        $selectedMaterialIds = collect($request->input('material_ids', []))
-            ->map(fn($id) => (int) $id)->filter()->unique();
-        if ($selectedMaterialIds->isNotEmpty()) {
-            $materialPrice = (float) \App\Models\Enrollment\Material::whereIn('material_id', $selectedMaterialIds)
-                ->where('is_active', true)->sum('price');
-        } else {
-            $materialPrice = (float) $request->material_price;
-        }
-
-        if ($plan && $plan->deposit_percentage > 0 && $finalPrice > 0) {
-            $depositOnCourse = round($finalPrice * $plan->deposit_percentage / 100, 2);
-            $requiredDeposit = round($depositOnCourse + $materialPrice + $testFee, 2);
-            $methods   = $request->input('deposit_methods', []);
-
-            $validMethods = collect($methods)->filter(fn($m) => (float)($m['amount'] ?? 0) > 0);
-
-            if ($validMethods->isEmpty()) {
-                return $failValidation([
-                    'deposit_methods' => "At least one payment method with a positive amount is required (required deposit: {$requiredDeposit} LE)."
-                ]);
-            }
-
-            $totalPaid = round($validMethods->sum(fn($m) => (float)($m['amount'] ?? 0)), 2);
-
-            if (abs($totalPaid - $requiredDeposit) > 0.01) {
-                return $failValidation([
-                    'deposit_methods' => "Deposit total ({$totalPaid} LE) must equal required ({$requiredDeposit} LE)."
-                ]);
-            }
-        }
+        $plan = \App\Models\Finance\PaymentPlan::find($request->payment_plan_id);
 
         $registrationLock = \Illuminate\Support\Facades\Cache::lock('registration-lead-' . $request->lead_id, 120);
         if (!$registrationLock->get()) {
@@ -366,6 +343,9 @@ class RegistrationController extends Controller
                 'interested_level_id'           => $request->level_id ?: null,
                 'interested_sublevel_id'        => $request->sublevel_id ?: null,
             ];
+
+            $enrollment = $this->registrationService->register($request->all());
+            $lead->refresh();
             $lead->update($newInterests);
 
             $interestChanges = [];
@@ -384,9 +364,6 @@ class RegistrationController extends Controller
                     ->reason('Updated during registration form')
                     ->record();
             }
-
-            $enrollment = $this->registrationService->register($request->all());
-            $lead->refresh(); 
 
             $courseName = \App\Models\Academic\CourseTemplate::find($request->course_template_id)?->name ?? 'course';
 

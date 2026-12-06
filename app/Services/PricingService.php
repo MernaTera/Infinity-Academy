@@ -22,7 +22,7 @@ class PricingService
             $bundle = PrivateBundle::find($data['bundle_id']);
 
             if (!$bundle || !$bundle->is_active) {
-                throw new \Exception('Invalid bundle selected.');
+                throw new \App\Exceptions\BusinessValidationException('The selected bundle is no longer available. Please refresh and pick another bundle.');
             }
 
             return [

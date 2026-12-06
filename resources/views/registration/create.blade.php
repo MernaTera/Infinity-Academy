@@ -491,7 +491,7 @@
                 This student is on the <strong>{{ $packageInfo['name'] }}</strong> package with
                 <strong>{{ $packageInfo['remaining'] }} {{ \Illuminate\Support\Str::plural('level', $packageInfo['remaining']) }}</strong>
                 still prepaid ({{ ($packageInfo['total'] ?? 0) - ($packageInfo['remaining'] ?? 0) }} of {{ $packageInfo['total'] ?? 0 }} used).
-                Register the next <strong>group</strong> level below — it will be added at no charge (FREE) and won't count as a new paid level.
+                Register the next <strong>group</strong> level{{ !empty($packageInfo['course_name']) ? ' of ' . $packageInfo['course_name'] : '' }} below — it will be added at no charge (FREE) and won't count as a new paid level.
             </div>
         </div>
         @endif
@@ -894,6 +894,7 @@
 
 <script>
     window.__pkgContinuation = {{ (!empty($packageInfo) && ($packageInfo['remaining'] ?? 0) > 0) ? 'true' : 'false' }};
+    window.__pkgContinuationCourse = @json($packageInfo['course_template_id'] ?? null);
     window.__resume = {{ !empty($resumeContext) ? 'true' : 'false' }};
 </script>
 <script src="{{ asset('js/register/register-modal.js') }}"></script>
