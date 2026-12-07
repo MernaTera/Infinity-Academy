@@ -54,6 +54,10 @@ class AdminRefundController extends Controller
         $adminEmployee = Employee::where('user_id', auth()->id())->first();
         $enrollment    = $refund->enrollment;
 
+        if ($enrollment->installmentSchedules->contains('status', 'Paid')) {
+            return back()->with('error', 'An installment was paid after this request was made, so the deposit can no longer be refunded. Reject the request instead.');
+        }
+
         DB::transaction(function () use ($refund, $enrollment, $adminEmployee) {
 
 

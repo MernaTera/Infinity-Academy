@@ -49,6 +49,10 @@ class OutstandingController extends Controller
             'paymentPlan',
         ])->findOrFail($enrollmentId);
 
+        if (in_array($enrollment->status, ['Cancelled', 'Expired', 'Pending_Approval'], true)) {
+            return back()->with('error', 'Payments can\'t be recorded on a ' . strtolower(str_replace('_', ' ', $enrollment->status)) . ' enrollment.');
+        }
+
         $nextInstallment = $enrollment->installmentSchedules->first();
 
         if (!$nextInstallment) {
@@ -60,7 +64,7 @@ class OutstandingController extends Controller
         $calculator = app(\App\Services\BalanceCalculator::class);
         $remaining = $calculator->getRemaining($enrollment);
 
-        if ($request->amount > $remaining) {
+        if ($request->amount > $remaining + 0.05) {
             return back()->with('error', 'Amount exceeds remaining balance.');
         }
 

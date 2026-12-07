@@ -1624,7 +1624,7 @@ class CourseInstanceController extends Controller
         $remainingBalance = app(\App\Services\BalanceCalculator::class)->getRemaining($enrollment);
 
         if ($hasOpenInstallments || $remainingBalance > 0) {
-            return back()->with('error', 'Postponement is allowed only after full payment. Remaining balance: ' . number_format($remainingBalance, 2) . ' AED.');
+            return back()->with('error', 'Postponement is allowed only after full payment. Remaining balance: ' . number_format($remainingBalance, 2) . ' LE.');
         }
 
         $instanceId   = $enrollment->course_instance_id;

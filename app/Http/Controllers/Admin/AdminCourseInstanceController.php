@@ -164,12 +164,67 @@ class AdminCourseInstanceController extends Controller
             return back()->with('error', 'A completed course cannot be cancelled.');
         }
 
-        DB::transaction(function () use ($instance) {
+        $movedToWaiting = 0;
+
+        DB::transaction(function () use ($instance, $request, &$movedToWaiting) {
             CourseSession::where('course_instance_id', $instance->course_instance_id)
                 ->where('status', 'Scheduled')
                 ->update(['status' => 'Cancelled']);
 
             $instance->update(['status' => 'Cancelled']);
+
+            $employeeId   = \App\Models\HR\Employee::where('user_id', auth()->id())->value('employee_id');
+            $currentPatch = \App\Models\Academic\Patch::where('status', 'Active')->orderByDesc('start_date')->first();
+            $reason       = trim((string) $request->input('reason', ''));
+            $tag          = 'Course #' . $instance->course_instance_id . ' was cancelled by admin on ' . now()->format('d M Y') . ($reason !== '' ? ': ' . $reason : '');
+
+            $enrollments = \App\Models\Enrollment\Enrollment::withoutGlobalScope('branch')
+                ->where('course_instance_id', $instance->course_instance_id)
+                ->whereIn('status', ['Active', 'Restricted', 'Waiting', 'Pending_Approval'])
+                ->get();
+
+            foreach ($enrollments as $enrollment) {
+                $oldStatus = $enrollment->status;
+                $newStatus = $oldStatus === 'Active' ? 'Waiting' : $oldStatus;
+
+                $enrollment->update(['status' => $newStatus, 'course_instance_id' => null]);
+
+                InstallmentSchedule::where('enrollment_id', $enrollment->enrollment_id)
+                    ->where('status', 'Pending')
+                    ->whereDate('due_date', '>=', today())
+                    ->update(['due_date' => null]);
+
+                if ($oldStatus !== 'Pending_Approval') {
+                    $existing = \App\Models\Enrollment\WaitingList::where('enrollment_id', $enrollment->enrollment_id)->first();
+                    \App\Models\Enrollment\WaitingList::updateOrCreate(
+                        ['enrollment_id' => $enrollment->enrollment_id],
+                        [
+                            'requested_patch_id'       => $currentPatch?->patch_id,
+                            'preferred_type'           => 'Current_Patch',
+                            'preferred_delivery_type'  => $enrollment->enrollment_type ?? 'Group',
+                            'preferred_delivery_mood'  => $enrollment->delivery_mood ?? 'Offline',
+                            'preferred_start_date'     => null,
+                            'preferred_days'           => $existing?->preferred_days,
+                            'status'                   => 'Active',
+                            'notes'                    => trim(($existing?->notes ? $existing->notes . ' | ' : '') . $tag),
+                            'removed_from_instance_id' => $instance->course_instance_id,
+                            'created_by_cs_id'         => $existing?->created_by_cs_id ?? $employeeId,
+                        ]
+                    );
+                }
+
+                \App\Models\Enrollment\EnrollmentNote::create([
+                    'enrollment_id'          => $enrollment->enrollment_id,
+                    'note'                   => $tag,
+                    'created_by_employee_id' => $employeeId,
+                ]);
+
+                if ($newStatus !== $oldStatus) {
+                    \App\Services\AuditService::updated('enrollment', $enrollment->enrollment_id, 'status', $oldStatus, $newStatus);
+                }
+
+                $movedToWaiting++;
+            }
 
             if ($instance->teacher?->employee) {
                 \DB::table('user_notification')->insert([
@@ -185,7 +240,9 @@ class AdminCourseInstanceController extends Controller
             }
         });
 
-        return back()->with('success', 'Course instance cancelled.');
+        return back()->with('success', 'Course instance cancelled.' . ($movedToWaiting > 0
+            ? " {$movedToWaiting} " . \Illuminate\Support\Str::plural('student', $movedToWaiting) . ' moved back to the waiting list.'
+            : ''));
     }
 
     private function revenueByInstance(array $instanceIds): array
