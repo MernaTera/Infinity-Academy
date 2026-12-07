@@ -92,20 +92,27 @@ class AdminRefundController extends Controller
 
             $enrollment->update(['status' => 'Cancelled']);
 
+            $hasOtherLiveEnrollments = \App\Models\Enrollment\Enrollment::withoutGlobalScope('branch')
+                ->where('student_id', $enrollment->student_id)
+                ->where('enrollment_id', '!=', $enrollment->enrollment_id)
+                ->whereNotIn('status', ['Cancelled', 'Expired'])
+                ->exists();
+
             $lead = \App\Models\Leads\Lead::where('student_id', $enrollment->student_id)->first();
             if ($lead) {
                 $oldStatus = $lead->status;
-                $lead->update([
-                    'status'     => 'Waiting',
-                    'student_id' => null,
-                ]);
+                $newStatus = $hasOtherLiveEnrollments ? $oldStatus : 'Waiting';
+                $lead->update($hasOtherLiveEnrollments
+                    ? ['status' => $newStatus]
+                    : ['status' => $newStatus, 'student_id' => null]);
 
                 $matNote = $refund->includes_material ? ' (incl. material)' : '';
                 \App\Services\LeadActivityLogger::for($lead)
-                    ->action('Status_Changed')
-                    ->status($oldStatus, 'Waiting')
+                    ->action($hasOtherLiveEnrollments ? 'Note_Added' : 'Status_Changed')
+                    ->status($oldStatus, $newStatus)
                     ->reason('Deposit refunded — registration reversed (Enrollment #' . $enrollment->enrollment_id . ')')
-                    ->notes('Refund approved by admin. Amount: ' . number_format($refund->amount) . ' LE' . $matNote . '. Test fee (if any) retained.')
+                    ->notes('Refund approved by admin. Amount: ' . number_format($refund->amount) . ' LE' . $matNote . '. Test fee (if any) retained.'
+                        . ($hasOtherLiveEnrollments ? ' The student still has other active registrations, so the lead stays as it is.' : ''))
                     ->record();
             }
         });

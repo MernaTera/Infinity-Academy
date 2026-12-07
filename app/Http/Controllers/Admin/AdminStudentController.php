@@ -278,9 +278,10 @@ class AdminStudentController extends Controller
         }
 
         $branchId = $csEmployee->branch_id ?? $enrollment->branch_id;
-        $patchId  = \App\Models\Academic\Patch::where('status', 'Active')
-                        ->latest('start_date')->value('patch_id')
-                    ?? $enrollment->patch_id;
+        $patchId  = \App\Support\RevenuePatch::resolve(
+            \App\Models\Academic\Patch::where('status', 'Active')->latest('start_date')->value('patch_id'),
+            $enrollment->patch_id ? (int) $enrollment->patch_id : null
+        );
 
         $methodMap = [
             'Cash'          => 'Cash',

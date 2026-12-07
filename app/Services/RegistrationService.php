@@ -799,7 +799,7 @@ private function createFinancialRecords($enrollment, $data, $pricing, $patch)
             );
         }
 
-        $patchId = $patch?->patch_id;
+        $patchId = \App\Support\RevenuePatch::resolve($patch?->patch_id, $enrollment->patch_id ? (int) $enrollment->patch_id : null);
 
         $courseFinal   = (float) $pricing['final_price'];
         $depositPct    = $this->getDepositPct($data);
@@ -1003,23 +1003,7 @@ private function createFinancialRecords($enrollment, $data, $pricing, $patch)
 
     private function syncInstallmentDueDatesToSessions($enrollment): void
     {
-        $sessions = \App\Models\Academic\CourseSession::where('course_instance_id', $enrollment->course_instance_id)
-            ->orderBy('session_number')
-            ->get();
-
-        if ($sessions->isEmpty()) return;
-
-        $schedules = InstallmentSchedule::where('enrollment_id', $enrollment->enrollment_id)
-            ->where('status', 'Pending')
-            ->orderBy('installment_number')
-            ->get();
-
-        foreach ($schedules as $i => $schedule) {
-            $session = $sessions[$i] ?? null;
-            if ($session) {
-                $schedule->update(['due_date' => $session->session_date]);
-            }
-        }
+        \App\Support\InstallmentDueDates::syncFromToday((int) $enrollment->enrollment_id, (int) $enrollment->course_instance_id);
     }
 
     private function getDepositPct($data): float

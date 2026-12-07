@@ -202,7 +202,7 @@
                     @php
                         $paid        = $enrollment->total_paid;
                         $remaining   = $enrollment->remaining_balance;
-                        $nextDue     = $enrollment->installmentSchedules->whereIn('status', ['Pending', 'Overdue'])->sortBy('due_date')->first();
+                        $nextDue     = $enrollment->installmentSchedules->whereIn('status', ['Pending', 'Overdue'])->sortBy('installment_number')->first();
                         $daysOverdue   = 0;
                         $graceDaysLeft = 0;
                         if ($nextDue && $nextDue->due_date) {

@@ -179,7 +179,7 @@
                         $total      = $enrollment->total_fees;
                         $pct        = $total > 0 ? min(100, round($paid / $total * 100)) : 0;
                         $barColor   = $pct >= 100 ? '#059669' : ($pct >= 50 ? '#1B4FA8' : '#C47010');
-                        $nextDue     = $enrollment->installmentSchedules->whereIn('status', ['Pending', 'Overdue'])->sortBy('due_date')->first();
+                        $nextDue     = $enrollment->installmentSchedules->whereIn('status', ['Pending', 'Overdue'])->sortBy('installment_number')->first();
                         $daysOverdue = 0;
                         if ($nextDue && $nextDue->due_date) {
 

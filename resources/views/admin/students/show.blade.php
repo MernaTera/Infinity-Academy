@@ -535,7 +535,7 @@
                                     <tr><th>#</th><th>Amount</th><th>Due Date</th><th>Method</th><th>Status</th></tr>
                                 </thead>
                                 <tbody>
-                                @foreach($e->installmentSchedules->sortBy('due_date') as $inst)
+                                @foreach($e->installmentSchedules->sortBy('installment_number') as $inst)
                                 <tr>
                                     <td>{{ $loop->iteration }}</td>
                                     <td style="font-family:'Bebas Neue',sans-serif;font-size:13px;color:var(--blue);">{{ number_format($inst->amount, 0) }} LE</td>

@@ -889,8 +889,17 @@ class CourseInstanceController extends Controller
                 ->orderBy('installment_number')
                 ->get();
 
+            if ($pending->isEmpty()) {
+                continue;
+            }
+
+            $joinedOn = \App\Support\InstallmentDueDates::joinDate((int) $enrollment->enrollment_id, $enrollment->created_at);
+            $studentSessions = $sessions
+                ->filter(fn($s) => \Carbon\Carbon::parse($s->session_date)->gte($joinedOn))
+                ->values();
+
             foreach ($pending as $schedule) {
-                $session = $sessions[$schedule->installment_number - 1] ?? null;
+                $session = $studentSessions[$schedule->installment_number - 1] ?? null;
                 if ($session) {
                     $schedule->update(['due_date' => $session->session_date]);
                 }

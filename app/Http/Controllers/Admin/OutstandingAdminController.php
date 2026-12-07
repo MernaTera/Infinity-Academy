@@ -26,7 +26,7 @@ class OutstandingAdminController extends Controller
             'createdByCs',
             'paymentPlan',
             'installmentSchedules.transaction',
-            'installmentSchedules' => fn($q) => $q->with('transaction')->orderBy('due_date'),
+            'installmentSchedules' => fn($q) => $q->with('transaction')->orderBy('installment_number'),
             'restrictionLogs'      => fn($q) => $q->whereNull('released_at'),
             'financialTransactions',
             'waitingLists',   
@@ -73,7 +73,7 @@ class OutstandingAdminController extends Controller
 
             if ($request->action === 'lift') {
                 $enrollment->update([
-                    'status'             => 'Active',
+                    'status'             => $enrollment->status === 'Restricted' ? 'Active' : $enrollment->status,
                     'restriction_flag'   => false,
                     'restriction_reason' => null,
                 ]);
@@ -106,7 +106,7 @@ class OutstandingAdminController extends Controller
 
             InstallmentSchedule::where('enrollment_id', $enrollment->enrollment_id)
                 ->whereIn('status', ['Pending', 'Overdue'])
-                ->orderBy('due_date')
+                ->orderBy('installment_number')
                 ->first()
                 ?->update([
                     'due_date' => $request->new_due_date,
@@ -114,7 +114,7 @@ class OutstandingAdminController extends Controller
                 ]);
 
             $enrollment->update([
-                'status'             => 'Active',
+                'status'             => $enrollment->status === 'Restricted' ? 'Active' : $enrollment->status,
                 'restriction_flag'   => false,
                 'restriction_reason' => null,
             ]);
@@ -131,7 +131,7 @@ class OutstandingAdminController extends Controller
 
         AuditService::updated('enrollment', $id, 'status',
             $oldStatus,
-            $request->action === 'lift' ? 'Active' : 'Restricted'
+            $enrollment->fresh()?->status ?? $oldStatus
         );
         
         return back()->with('success', 'Action applied successfully.');

@@ -33,7 +33,7 @@ class OutstandingService
                 'courseInstance.courseTemplate',
                 'courseInstance.patch',              
                 'paymentPlan',
-                'installmentSchedules' => fn($q) => $q->orderBy('due_date'),
+                'installmentSchedules' => fn($q) => $q->orderBy('installment_number'),
                 'restrictionLogs'      => fn($q) => $q->whereNull('released_at')->orderByDesc('triggered_at'),
                 'financialTransactions',
                 'createdByCs',
@@ -55,7 +55,7 @@ class OutstandingService
 
             $nextInstallment = $e->installmentSchedules
                 ->whereIn('status', ['Pending', 'Overdue'])
-                ->sortBy('due_date')
+                ->sortBy('installment_number')
                 ->first();
 
             $scheduledPendingIds = $e->installmentSchedules

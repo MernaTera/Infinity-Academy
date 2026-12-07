@@ -200,7 +200,7 @@ class PrivateHoursController extends Controller
         $creditEmpId  = ($actor->worksCs() && $actorEmpId) ? $actorEmpId : ($enrollment->created_by_cs_id ?? $actorEmpId);
 
         $currentPatch = Patch::active()->latest('start_date')->first();
-        $patchId      = $currentPatch?->patch_id ?? $enrollment->patch_id;
+        $patchId      = \App\Support\RevenuePatch::resolve($currentPatch?->patch_id, $enrollment->patch_id ? (int) $enrollment->patch_id : null);
 
         $hoursLabel = rtrim(rtrim(number_format($bundle->hours, 2), '0'), '.');
         $price      = round((float) $bundle->price, 2);

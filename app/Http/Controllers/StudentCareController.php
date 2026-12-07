@@ -121,21 +121,7 @@ class StudentCareController extends Controller
             'status'             => 'Active',
         ]);
 
-        $sessions = \App\Models\Academic\CourseSession::where('course_instance_id', $instance->course_instance_id)
-            ->orderBy('session_number')
-            ->get();
-
-        $schedules = \App\Models\Finance\InstallmentSchedule::where('enrollment_id', $waiting->enrollment->enrollment_id)
-            ->where('status', 'Pending')
-            ->orderBy('installment_number')
-            ->get();
-
-        foreach ($schedules as $i => $schedule) {
-            $session = $sessions[$i] ?? null;
-            if ($session) {
-                $schedule->update(['due_date' => $session->session_date]);
-            }
-        }
+        \App\Support\InstallmentDueDates::syncFromToday((int) $waiting->enrollment->enrollment_id, (int) $instance->course_instance_id);
 
         $waiting->update([
             'status'                   => 'Assigned',
@@ -202,7 +188,7 @@ class StudentCareController extends Controller
             'patch',
             'paymentPlan',
             'createdByCs',
-            'installmentSchedules' => fn($q) => $q->orderBy('due_date'),
+            'installmentSchedules' => fn($q) => $q->orderBy('installment_number'),
             'restrictionLogs'      => fn($q) => $q->whereNull('released_at'),
             'financialTransactions',
         ])

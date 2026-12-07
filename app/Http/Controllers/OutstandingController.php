@@ -44,7 +44,7 @@ class OutstandingController extends Controller
 
         $employee   = Employee::where('user_id', auth()->id())->first();
         $enrollment = Enrollment::with([
-            'installmentSchedules' => fn($q) => $q->whereIn('status', ['Pending','Overdue'])->orderBy('due_date'),
+            'installmentSchedules' => fn($q) => $q->whereIn('status', ['Pending','Overdue'])->orderBy('installment_number'),
             'financialTransactions',
             'paymentPlan',
         ])->findOrFail($enrollmentId);
@@ -66,8 +66,7 @@ class OutstandingController extends Controller
 
         \Illuminate\Support\Facades\DB::transaction(function () use ($request, $enrollment, $employee) {
 
-            $patchId = $enrollment->patch_id 
-                ?? \App\Models\Academic\Patch::where('status', 'Active')->value('patch_id');
+            $patchId = \App\Support\RevenuePatch::resolve($enrollment->patch_id ? (int) $enrollment->patch_id : null);
 
             $tx = FinancialTransaction::create([
                 'enrollment_id'          => $enrollment->enrollment_id,
