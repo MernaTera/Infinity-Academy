@@ -19,6 +19,7 @@ class AdminReportController extends Controller
             'courseTemplate', 'level', 'sublevel', 'patch',
             'teacher.employee',
             'sessions',
+            'enrollments' => fn($q) => $q->where('status', '!=', 'Cancelled'),
             'enrollments.student.phones',
             'enrollments.report.approvedBy',
             'enrollments.attendances',

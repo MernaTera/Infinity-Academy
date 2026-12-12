@@ -57,6 +57,32 @@ class AttendanceService
         return array_values(array_unique(array_merge($completed, $moved)));
     }
 
+    public static function canRestoreCancelled(Enrollment $enrollment): bool
+    {
+        if ($enrollment->status !== 'Cancelled' || $enrollment->enrollment_type !== 'Group') {
+            return false;
+        }
+
+        $absences = Attendance::where('enrollment_id', $enrollment->enrollment_id)
+            ->where('status', 'Absent')
+            ->count();
+        if ($absences < \App\Http\Controllers\AttendanceController::GROUP_ABSENCE_LIMIT) {
+            return false;
+        }
+
+        $refunded = DB::table('refund_request')
+            ->where('enrollment_id', $enrollment->enrollment_id)
+            ->whereIn('status', ['Approved', 'Processed'])
+            ->exists();
+        if ($refunded) {
+            return false;
+        }
+
+        return !Enrollment::withoutGlobalScope('branch')
+            ->where('previous_enrollment_id', $enrollment->enrollment_id)
+            ->exists();
+    }
+
     public static function hasStudentsToMark(CourseSession $session): bool
     {
         $current = Enrollment::where('course_instance_id', $session->course_instance_id)
@@ -133,7 +159,7 @@ class AttendanceService
                 }
 
                 if ($enrollment->status === 'Cancelled') {
-                    $canRestore = $enrollment->enrollment_type === 'Group' && $priorStatus === 'Absent';
+                    $canRestore = $priorStatus === 'Absent' && self::canRestoreCancelled($enrollment);
                     if (!$canRestore) {
                         continue;
                     }

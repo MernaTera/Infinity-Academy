@@ -96,6 +96,10 @@ class AdminRefundController extends Controller
 
             $enrollment->update(['status' => 'Cancelled']);
 
+            \App\Models\Enrollment\WaitingList::where('enrollment_id', $enrollment->enrollment_id)
+                ->where('status', 'Active')
+                ->update(['status' => 'Cancelled']);
+
             $hasOtherLiveEnrollments = \App\Models\Enrollment\Enrollment::withoutGlobalScope('branch')
                 ->where('student_id', $enrollment->student_id)
                 ->where('enrollment_id', '!=', $enrollment->enrollment_id)

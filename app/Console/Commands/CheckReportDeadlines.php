@@ -27,6 +27,7 @@ class CheckReportDeadlines extends Command
     {
         $instances = CourseInstance::with([
             'courseTemplate', 'teacher.employee',
+            'enrollments' => fn($q) => $q->where('status', '!=', 'Cancelled'),
             'enrollments.report', 'enrollments.student',
         ])
         ->where('status', 'Completed')

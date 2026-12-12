@@ -21,6 +21,15 @@ class TeacherReportController extends Controller
         ['name' => 'Overall Performance', 'max' => 15],
     ];
 
+    private function reportableEnrollments(?int $teacherId)
+    {
+        return Enrollment::where('status', '!=', 'Cancelled')
+            ->whereHas('courseInstance', fn($q) =>
+                $q->where('teacher_id', $teacherId)
+                  ->where('status', 'Completed')
+            );
+    }
+
     public static function maxTotal(): int
     {
         return (int) array_sum(array_column(self::COMPONENTS, 'max'));
@@ -120,11 +129,13 @@ class TeacherReportController extends Controller
             return redirect()->route('teacher.reports.edit', $enrollment->report->report_id);
         }
 
-        $availableEnrollments = Enrollment::with(['student','courseTemplate','level','sublevel','courseInstance'])
-            ->whereHas('courseInstance', fn($q) =>
-                $q->where('teacher_id', $teacher->teacher_id)
-                  ->where('status', 'Completed')
-            )
+        if ($enrollment && !$this->reportableEnrollments($teacher?->teacher_id)->whereKey($enrollment->enrollment_id)->exists()) {
+            return redirect()->route('teacher.reports.index')
+                ->with('error', 'Reports can only be written for active students of a completed course.');
+        }
+
+        $availableEnrollments = $this->reportableEnrollments($teacher?->teacher_id)
+            ->with(['student','courseTemplate','level','sublevel','courseInstance'])
             ->whereDoesntHave('report')
             ->get();
 
@@ -164,7 +175,12 @@ class TeacherReportController extends Controller
             return redirect()->route('teacher.reports.edit', $existing->report_id);
         }
 
-        DB::transaction(function () use ($request, $teacher) {
+        if (!$this->reportableEnrollments($teacher->teacher_id)->whereKey($request->enrollment_id)->exists()) {
+            return redirect()->route('teacher.reports.index')
+                ->with('error', 'Reports can only be written for active students of a completed course.');
+        }
+
+        DB::transaction(function () use ($request, $teacher, $employee) {
             $totalScore = array_sum(array_map('floatval', array_slice(array_values($request->scores), 0, count(self::COMPONENTS))));
 
             $report = Report::create([
@@ -184,10 +200,6 @@ class TeacherReportController extends Controller
                     'max_score'      => $comp['max'],
                     'student_score'  => $request->scores[$i] ?? 0,
                 ]);
-            }
-
-            if ($request->filled('comments')) {
-                $report->update(['rejection_note' => '__COMMENTS__' . $request->comments]);
             }
 
             if ($request->action === 'submit') {

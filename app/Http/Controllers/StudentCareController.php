@@ -82,6 +82,16 @@ class StudentCareController extends Controller
             return back()->with('error', 'This entry is not available for your branch.');
         }
 
+        if ($waiting->status !== 'Active') {
+            return back()->with('error', $waiting->status === 'Assigned'
+                ? 'This student has already been assigned to a course.'
+                : 'This waiting-list entry is cancelled.');
+        }
+
+        if (in_array($waiting->enrollment->status, ['Cancelled', 'Expired'], true)) {
+            return back()->with('error', 'This enrollment is ' . strtolower($waiting->enrollment->status) . ' and can\'t be placed in a course.');
+        }
+
         $instance = CourseInstance::with('enrollments')
             ->withCount([
                 'sessions as completed_sessions_count' => fn($q) => $q->where('status', 'Completed'),
@@ -112,21 +122,38 @@ class StudentCareController extends Controller
             );
         }
 
+        if (!in_array($instance->status, ['Upcoming', 'Active'], true)) {
+            return back()->with('error', 'Students can only be assigned to upcoming or active courses.');
+        }
+
         if ($instance->isFull()) {
             return back()->with('error', 'Instance is full');
         }
 
-        $waiting->enrollment->update([
-            'course_instance_id' => $instance->course_instance_id,
-            'status'             => 'Active',
-        ]);
+        $assigned = \Illuminate\Support\Facades\DB::transaction(function () use ($waiting, $instance) {
+            $locked = WaitingList::lockForUpdate()->find($waiting->waiting_id);
+            if (!$locked || $locked->status !== 'Active') {
+                return false;
+            }
 
-        \App\Support\InstallmentDueDates::syncFromToday((int) $waiting->enrollment->enrollment_id, (int) $instance->course_instance_id);
+            $waiting->enrollment->update([
+                'course_instance_id' => $instance->course_instance_id,
+                'status'             => 'Active',
+            ]);
 
-        $waiting->update([
-            'status'                   => 'Assigned',
-            'removed_from_instance_id' => null,
-        ]);
+            \App\Support\InstallmentDueDates::syncFromToday((int) $waiting->enrollment->enrollment_id, (int) $instance->course_instance_id);
+
+            $locked->update([
+                'status'                   => 'Assigned',
+                'removed_from_instance_id' => null,
+            ]);
+
+            return true;
+        });
+
+        if (!$assigned) {
+            return back()->with('error', 'This student has already been assigned to a course.');
+        }
 
         if (filled($request->note)) {
             \App\Models\Enrollment\EnrollmentNote::create([

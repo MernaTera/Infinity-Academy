@@ -139,8 +139,8 @@ class AttendanceController extends Controller
             } elseif ($enrollment->status === 'Active') {
                 $editableIds[] = $id;
             } elseif ($isAdmin && $enrollment->status === 'Cancelled'
-                && $enrollment->enrollment_type === 'Group'
-                && ($existingAttendance[$id] ?? null) === 'Absent') {
+                && ($existingAttendance[$id] ?? null) === 'Absent'
+                && AttendanceService::canRestoreCancelled($enrollment)) {
                 $editableIds[] = $id;
             }
         }
