@@ -410,6 +410,7 @@
                     </div>
                 </div>
 
+                <div class="rwd-scroll">
                 <table class="ar-table">
                     <thead>
                         <tr>
@@ -531,6 +532,7 @@
                         @endforeach
                     </tbody>
                 </table>
+                </div>
             </div>
 
         @empty

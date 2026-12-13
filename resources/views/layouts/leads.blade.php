@@ -21,5 +21,8 @@
     </div>
     @include('partials.realtime-notifications')
     @include('partials.form-lock')
+    @include('partials.responsive-fixes')
+    @include('admin.partials.bold-font', ['keepOriginal' => '#mainSidebar'])
+    @include('admin.partials.min-font-size', ['keepOriginal' => '#mainSidebar'])
 </body>
 </html>

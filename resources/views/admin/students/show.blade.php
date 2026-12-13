@@ -530,6 +530,7 @@
                             <summary style="font-size:10px;letter-spacing:2px;text-transform:uppercase;color:var(--blue);cursor:pointer;padding:4px 0;">
                                 Installment Schedule ({{ $e->installmentSchedules->count() }})
                             </summary>
+                            <div class="rwd-scroll">
                             <table class="inst-tbl">
                                 <thead>
                                     <tr><th>#</th><th>Amount</th><th>Due Date</th><th>Method</th><th>Status</th></tr>
@@ -552,6 +553,7 @@
                                 @endforeach
                                 </tbody>
                             </table>
+                            </div>
                         </details>
                         @endif
 

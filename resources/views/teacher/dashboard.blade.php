@@ -53,6 +53,7 @@
 .td-pstat { display:flex;flex-direction:column;gap:2px }
 .td-pstat-val { font-family:'Bebas Neue',sans-serif;font-size:22px;letter-spacing:3px;color:var(--text);line-height:1 }
 .td-pstat-label { font-size:9px;letter-spacing:2px;text-transform:uppercase;color:var(--faint) }
+@media (max-width:700px){ .td-profile-card{flex-direction:column;align-items:flex-start;gap:18px;padding:20px} .td-vline{display:none} .td-profile-stats{width:100%;gap:18px 24px} }
 
 .td-contract-badge { display:inline-flex;align-items:center;gap:6px;padding:4px 14px;border-radius:20px;background:rgba(27,79,168,0.08);border:1px solid rgba(27,79,168,0.2);font-size:9px;letter-spacing:2px;text-transform:uppercase;color:var(--blue);font-weight:600; }
 .td-contract-dot { width:6px;height:6px;border-radius:50%;background:var(--blue) }

@@ -99,11 +99,11 @@
     user-select: none;
 }
 .scsc-section-label{
-    font-size: 8px;
-    letter-spacing: 3px;
+    font-size: 11px;
+    letter-spacing: 2px;
     text-transform: uppercase;
     color: var(--scsc-blue);
-    font-weight: 600;
+    font-weight: 700;
     white-space: nowrap;
     overflow: hidden;
     transition: opacity var(--scsc-transition);
@@ -125,10 +125,10 @@
 .scsl-link{
     display: flex;
     align-items: center;
-    gap: 10px;
-    padding: 9px 18px;
-    font-size: 11px;
-    letter-spacing: 0.8px;
+    gap: 11px;
+    padding: 9px 16px;
+    font-size: 13px;
+    letter-spacing: 0.5px;
     text-transform: uppercase;
     color: var(--scsc-text);
     text-decoration: none;
@@ -150,7 +150,7 @@
     border-left-color: var(--scsc-blue);
     font-weight: 600;
 }
-.scsl-link svg{ flex-shrink: 0; opacity: 0.55; transition: opacity 0.18s; min-width: 14px; }
+.scsl-link svg{ flex-shrink: 0; opacity: 0.55; transition: opacity 0.18s; min-width: 16px; }
 .scsl-link:hover svg,.scsl-link.active svg{ opacity: 1; }
 .scsl-link-text{ transition: opacity var(--scsc-transition), width var(--scsc-transition); overflow: hidden; }
 
@@ -224,7 +224,7 @@
             </div>
             <div class="scsc-section-body">
                 <a href="{{ route('student-care.dashboard') }}" class="scsl-link {{ request()->routeIs('student-care.dashboard') ? 'active' : '' }}" data-label="Dashboard">
-                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/></svg>
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/></svg>
                     <span class="scsl-link-text">Dashboard</span>
                 </a>
             </div>
@@ -239,11 +239,11 @@
             </div>
             <div class="scsc-section-body">
                 <a href="{{ route('student-care.waiting-list') }}" class="scsl-link {{ request()->routeIs('student-care.waiting-list') ? 'active' : '' }}" data-label="Waiting List">
-                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/></svg>
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/></svg>
                     <span class="scsl-link-text">Waiting List</span>
                 </a>
                 <a href="{{ route('students.index') }}" class="scsl-link {{ request()->routeIs('students.*') ? 'active' : '' }}" data-label="All Students">
-                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75"/></svg>
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75"/></svg>
                     <span class="scsl-link-text">All Students</span>
                 </a>
             </div>
@@ -258,19 +258,19 @@
             </div>
             <div class="scsc-section-body">
                 <a href="{{ route('student-care.instances') }}" class="scsl-link {{ request()->routeIs('student-care.instances') ? 'active' : '' }}" data-label="Active Courses">
-                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"/><path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"/></svg>
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"/><path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"/></svg>
                     <span class="scsl-link-text">All Courses</span>
                 </a>
                 <a href="{{ route('student-care.instances.create') }}" class="scsl-link {{ request()->routeIs('student-care.instances.create') ? 'active' : '' }}" data-label="Create Course">
-                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="16"/><line x1="8" y1="12" x2="16" y2="12"/></svg>
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="16"/><line x1="8" y1="12" x2="16" y2="12"/></svg>
                     <span class="scsl-link-text">Create New Course</span>
                 </a>
                 <a href="{{ route('student-care.outstanding') }}" class="scsl-link {{ request()->routeIs('student-care.outstanding') ? 'active' : '' }}" data-label="Outstanding">
-                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>
                     <span class="scsl-link-text">Outstanding</span>
                 </a>
                 <a href="{{ route('student-care.postponed') }}" class="scsl-link {{ request()->routeIs('student-care.postponed') ? 'active' : '' }}" data-label="Postponed">
-                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
                     <span class="scsl-link-text">Postponed</span>
                 </a>
                 <a href="{{ route('private-hours.index') }}" class="scsl-link {{ request()->routeIs('private-hours.*') ? 'active' : '' }}" data-label="Private Hours">
@@ -278,7 +278,7 @@
                     <span class="scsl-link-text">Private Hours</span>
                 </a>
                 <a href="{{ route('packages-tracking.index') }}" class="scsl-link {{ request()->routeIs('packages-tracking.*') ? 'active' : '' }}" data-label="Level Packages">
-                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 2L2 7l10 5 10-5-10-5z"/><path d="M2 17l10 5 10-5"/><path d="M2 12l10 5 10-5"/></svg>
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 2L2 7l10 5 10-5-10-5z"/><path d="M2 17l10 5 10-5"/><path d="M2 12l10 5 10-5"/></svg>
                     <span class="scsl-link-text">Group Packages</span>
                 </a>
             </div>

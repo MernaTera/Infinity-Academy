@@ -94,6 +94,7 @@
 
     .badge { display:inline-flex; align-items:center; gap:4px; font-size:9px; letter-spacing:1px; text-transform:uppercase; padding:4px 9px; border-radius:20px; font-weight:600; white-space:nowrap; }
     .badge::before { content:''; width:5px; height:5px; border-radius:50%; background:currentColor; flex-shrink:0; }
+    @media (max-width:600px) { .pc-header .badge { white-space:normal; text-align:right; } }
     .badge-active { color:var(--blue-dk); background:var(--blue-l); border:1px solid rgba(245,145,30,0.2); }
     .badge-expired { color:var(--red); background:var(--red-l); border:1px solid rgba(220,38,38,0.15); }
     .badge-returned { color:var(--green-dk); background:var(--green-l); border:1px solid rgba(5,150,105,0.15); }

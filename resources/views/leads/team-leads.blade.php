@@ -52,6 +52,8 @@ a.tl-kpi.active{box-shadow:0 0 0 2px var(--kc,#1B4FA8),var(--glass-sh);border-co
 .tl-field{display:flex;flex-direction:column;gap:4px}
 .tl-field label{font-size:9px;letter-spacing:1.5px;text-transform:uppercase;color:var(--muted)}
 .tl-field select,.tl-field input{border:1px solid rgba(27,79,168,0.15);border-radius:10px;padding:8px 10px;font-family:'DM Sans',sans-serif;font-size:13px;color:var(--text);background:rgba(255,255,255,0.6);outline:none;min-width:150px}
+.tl-field .app-select{min-width:150px}
+.tl-field select.app-select__native{min-width:0}
 .tl-field select:focus,.tl-field input:focus{border-color:var(--blue);box-shadow:0 0 0 3px rgba(27,79,168,0.1)}
 .tl-apply{padding:9px 22px;background:linear-gradient(120deg,var(--blue),var(--blue-2));border:none;border-radius:10px;color:#fff;font-family:'Bebas Neue',sans-serif;font-size:14px;letter-spacing:3px;cursor:pointer;box-shadow:0 6px 16px rgba(27,79,168,0.28)}
 

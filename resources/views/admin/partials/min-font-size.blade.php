@@ -1,6 +1,6 @@
 @php
     $minFontSize = 14;
-    $keepOriginal = '#adminSidebar';
+    $keepOriginal = $keepOriginal ?? '#adminSidebar';
 @endphp
 <script>
 (function () {

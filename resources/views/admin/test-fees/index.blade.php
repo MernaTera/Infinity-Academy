@@ -88,6 +88,7 @@
 
     <div class="card">
         <div class="card-header"><div class="card-title">Current Test Fees</div></div>
+        <div class="rwd-scroll">
         <table class="tbl">
             <thead>
                 <tr>
@@ -135,6 +136,7 @@
                 @endforelse
             </tbody>
         </table>
+        </div>
     </div>
 </div>
 

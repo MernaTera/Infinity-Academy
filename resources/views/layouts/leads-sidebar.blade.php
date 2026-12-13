@@ -78,11 +78,11 @@
     user-select: none;
 }
 .sb-section-label {
-    font-size: 8px;
-    letter-spacing: 3px;
+    font-size: 11px;
+    letter-spacing: 2px;
     text-transform: uppercase;
     color: var(--sb-blue);
-    font-weight: 600;
+    font-weight: 700;
     white-space: nowrap;
     overflow: hidden;
     transition: opacity var(--sb-transition);
@@ -104,10 +104,10 @@
 .sl-link {
     display: flex;
     align-items: center;
-    gap: 10px;
-    padding: 9px 18px;
-    font-size: 11px;
-    letter-spacing: 0.8px;
+    gap: 11px;
+    padding: 9px 16px;
+    font-size: 13px;
+    letter-spacing: 0.5px;
     text-transform: uppercase;
     color: var(--sb-text);
     text-decoration: none;
@@ -133,7 +133,7 @@
     flex-shrink: 0;
     opacity: 0.55;
     transition: opacity 0.18s;
-    min-width: 14px;
+    min-width: 16px;
 }
 .sl-link:hover svg, .sl-link.active svg { opacity: 1; }
 .sl-link-text { transition: opacity var(--sb-transition), width var(--sb-transition); overflow: hidden; }
@@ -197,7 +197,7 @@
             </div>
             <div class="sb-section-body">
                 <a href="{{ route('dashboard') }}" class="sl-link {{ request()->routeIs('dashboard') ? 'active' : '' }}" data-label="Dashboard">
-                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/></svg>
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/></svg>
                     <span class="sl-link-text">General Dashboard</span>
                 </a>
             </div>
@@ -213,23 +213,23 @@
             </div>
             <div class="sb-section-body">
                 <a href="{{ route('leads.dashboard') }}" class="sl-link {{ request()->routeIs('leads.dashboard') ? 'active' : '' }}" data-label="Leads Dashboard">
-                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/></svg>
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/></svg>
                     <span class="sl-link-text">Leads Dashboard</span>
                 </a>
                 <a href="{{ route('leads.index') }}" class="sl-link {{ request()->routeIs('leads.index') ? 'active' : '' }}" data-label="My Leads">
-                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75"/></svg>
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75"/></svg>
                     <span class="sl-link-text">My Leads</span>
                 </a>
                 <a href="{{ route('leads.public') }}" class="sl-link {{ request()->routeIs('leads.public') ? 'active' : '' }}" data-label="Public Leads">
-                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><path d="M2 12h20M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/></svg>
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><path d="M2 12h20M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/></svg>
                     <span class="sl-link-text">Public Leads</span>
                 </a>
                 <a href="{{ route('leads.archived') }}" class="sl-link {{ request()->routeIs('leads.archived') ? 'active' : '' }}" data-label="Archived">
-                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="21 8 21 21 3 21 3 8"/><rect x="1" y="3" width="22" height="5"/><line x1="10" y1="12" x2="14" y2="12"/></svg>
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="21 8 21 21 3 21 3 8"/><rect x="1" y="3" width="22" height="5"/><line x1="10" y1="12" x2="14" y2="12"/></svg>
                     <span class="sl-link-text">Archived</span>
                 </a>
                 <a href="{{ route('leads.create') }}" class="sl-link {{ request()->routeIs('leads.create') ? 'active' : '' }}" data-label="Add Lead">
-                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="16"/><line x1="8" y1="12" x2="16" y2="12"/></svg>
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="16"/><line x1="8" y1="12" x2="16" y2="12"/></svg>
                     <span class="sl-link-text">Add Lead</span>
                 </a>
             </div>
@@ -244,11 +244,11 @@
             </div>
             <div class="sb-section-body">
                 <a href="{{ route('outstanding.index') }}" class="sl-link {{ request()->routeIs('outstanding.*') ? 'active' : '' }}" data-label="Outstanding">
-                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>
                     <span class="sl-link-text">Outstanding</span>
                 </a>
                 <a href="{{ route('refunds.index') }}" class="sl-link {{ request()->routeIs('refunds.*') ? 'active' : '' }}" data-label="Refunds">
-                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 10h10a8 8 0 0 1 8 8v2M3 10l6 6m-6-6l6-6"/></svg>
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 10h10a8 8 0 0 1 8 8v2M3 10l6 6m-6-6l6-6"/></svg>
                     <span class="sl-link-text">Refunds</span>
                 </a>
                 <a href="{{ route('private-hours.index') }}" class="sl-link {{ request()->routeIs('private-hours.*') ? 'active' : '' }}" data-label="Private Hours">
@@ -256,13 +256,13 @@
                     <span class="sl-link-text">Private Hours</span>
                 </a>
                 <a href="{{ route('packages-tracking.index') }}" class="sl-link {{ request()->routeIs('packages-tracking.*') ? 'active' : '' }}" data-label="Level Packages">
-                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 2L2 7l10 5 10-5-10-5z"/><path d="M2 17l10 5 10-5"/><path d="M2 12l10 5 10-5"/></svg>
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 2L2 7l10 5 10-5-10-5z"/><path d="M2 17l10 5 10-5"/><path d="M2 12l10 5 10-5"/></svg>
                     <span class="sl-link-text">Group Packages</span>
                 </a>
                 <a href="{{ route('near-completion') }}"
                 class="sl-link {{ request()->routeIs('near-completion') ? 'active' : '' }}"
                 data-label="Near Completion">
-                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
                         <path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/>
                         <polyline points="22 4 12 14.01 9 11.01"/>
                     </svg>
@@ -271,7 +271,7 @@
                 <a href="{{ route('cs.postponed') }}"
                 class="sl-link {{ request()->routeIs('cs.postponed') ? 'active' : '' }}"
                 data-label="Postponed">
-                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
                         <circle cx="12" cy="12" r="10"/><line x1="10" y1="15" x2="10" y2="9"/><line x1="14" y1="15" x2="14" y2="9"/>
                     </svg>
                     <span class="sl-link-text">Postponed</span>
@@ -289,7 +289,7 @@
             </div>
             <div class="sb-section-body">
                 <a href="{{ route('students.index') }}" class="sl-link {{ request()->routeIs('students.*') ? 'active' : '' }}" data-label="All Students">
-                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75"/></svg>
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75"/></svg>
                     <span class="sl-link-text">All Students</span>
                 </a>
             </div>
@@ -303,7 +303,7 @@
             </div>
             <div class="sb-section-body">
                 <a href="{{ route('sales.index') }}" class="sl-link {{ request()->routeIs('sales.*') ? 'active' : '' }}" data-label="Sales Table">
-                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="12" y1="20" x2="12" y2="10"/><line x1="18" y1="20" x2="18" y2="4"/><line x1="6" y1="20" x2="6" y2="16"/></svg>
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="12" y1="20" x2="12" y2="10"/><line x1="18" y1="20" x2="18" y2="4"/><line x1="6" y1="20" x2="6" y2="16"/></svg>
                     <span class="sl-link-text">Sales Table</span>
                 </a>
             </div>
@@ -316,11 +316,11 @@
             </div>
             <div class="sb-section-body">
                 <a href="{{ route('team.sales') }}" class="sl-link {{ request()->routeIs('team.sales') ? 'active' : '' }}" data-label="Team Sales">
-                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 3v18h18"/><path d="M18 17V9M13 17V5M8 17v-3"/></svg>
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 3v18h18"/><path d="M18 17V9M13 17V5M8 17v-3"/></svg>
                     <span class="sl-link-text">Monitor Sales</span>
                 </a>
                 <a href="{{ route('team.leads') }}" class="sl-link {{ request()->routeIs('team.leads') ? 'active' : '' }}" data-label="Team Leads">
-                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75"/></svg>
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75"/></svg>
                     <span class="sl-link-text">Monitor Leads</span>
                 </a>
             </div>

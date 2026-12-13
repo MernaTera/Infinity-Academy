@@ -156,7 +156,7 @@
 
         <div class="tbl-card">
             <div class="tbl-scroll">
-                <table class="tbl" id="outTable">
+                <table class="tbl rwd-sticky-first" id="outTable">
                     <thead>
                         <tr>
                             <th>Student</th>

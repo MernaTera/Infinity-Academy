@@ -65,6 +65,12 @@
     .tab-btn:hover { color:var(--blue); }
     .tab-btn.active { color:var(--blue); }
     .tab-btn.active::after { transform:scaleX(1); }
+    @media (max-width:600px) {
+        .tab-nav { overflow-x:auto; scrollbar-width:none; }
+        .tab-nav::-webkit-scrollbar { display:none; }
+        .tab-btn { flex-shrink:0; padding:10px 12px; }
+        .tab-btn::after { bottom:0; }
+    }
 
     .table-card { background:var(--card); -webkit-backdrop-filter:blur(22px) saturate(165%); backdrop-filter:blur(22px) saturate(165%); border:1px solid var(--border); border-radius:20px; overflow:hidden; box-shadow:var(--glass-sh); }
     .table-scroll { overflow-x:auto; -webkit-overflow-scrolling:touch; }

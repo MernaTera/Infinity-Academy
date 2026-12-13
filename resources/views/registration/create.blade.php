@@ -373,6 +373,12 @@
         font-size:11px; color:var(--muted); display:flex; align-items:center; gap:8px;
     }
     .reg-footer-actions { display:flex; align-items:center; gap:10px; }
+    @media (max-width:680px) {
+        .reg-footer { flex-direction:column; align-items:stretch; padding:12px 14px; gap:10px; }
+        .reg-footer-hint { display:none; }
+        .reg-footer-actions { width:100%; flex-direction:column-reverse; align-items:stretch; }
+        .reg-footer-actions .btn-cancel, .reg-footer-actions .btn-submit { width:100%; justify-content:center; text-align:center; }
+    }
     .btn-cancel {
         padding:12px 24px; background:rgba(255,255,255,0.5);
         border:1px solid var(--border); border-radius:12px;

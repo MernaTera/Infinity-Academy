@@ -82,6 +82,7 @@
 .quick-all-absent:hover{background:rgba(220,38,38,0.06)}
 
 @media(max-width:768px){.att-page{padding:18px 14px}.att-toggle label{padding:7px 10px;font-size:10px}}
+@media(max-width:600px){.att-row{flex-wrap:wrap;padding:14px 16px}.att-row .att-toggle{width:100%}.att-row .att-toggle label{flex:1;justify-content:center}}
 </style>
 
 <div class="att-page">

@@ -151,7 +151,7 @@
                     <input type="date" name="date_from" class="form-control" value="{{ request('date_from') }}">
                 </div>
             </div>
-            <div style="display:flex;gap:8px;margin-top:12px;align-items:center">
+            <div style="display:flex;flex-wrap:wrap;gap:8px;margin-top:12px;align-items:center">
                 <div class="form-field" style="margin:0">
                     <input type="date" name="date_to" class="form-control" value="{{ request('date_to') }}" placeholder="Date to">
                 </div>

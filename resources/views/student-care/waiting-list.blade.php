@@ -273,7 +273,7 @@
 
     <div class="table-card">
         <div class="table-scroll">
-            <table>
+            <table class="rwd-sticky-first">
                 <thead>
                     <tr>
                         <th>Student</th>

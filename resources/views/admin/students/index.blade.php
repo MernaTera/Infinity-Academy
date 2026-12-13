@@ -184,7 +184,7 @@ a.kpi-card:hover .kpi-hint{opacity:1;}
     
     <div class="tbl-card">
         <div style="overflow-x:auto;">
-            <table class="tbl">
+            <table class="tbl rwd-sticky-first">
                 <thead>
                     <tr>
                         <th>Student</th>

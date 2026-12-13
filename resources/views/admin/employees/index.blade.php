@@ -151,6 +151,7 @@
     </div>
 
     <div class="tbl-card">
+        <div class="rwd-scroll">
         <table class="tbl" id="empTable">
             <thead>
                 <tr>
@@ -221,6 +222,7 @@
                 @endforelse
             </tbody>
         </table>
+        </div>
     </div>
 
     @if($employees->hasPages())

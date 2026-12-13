@@ -60,6 +60,7 @@
     font-size:11px;letter-spacing:1px;font-weight:600;flex-shrink:0;box-shadow:0 4px 10px rgba(27,79,168,0.25);}
 .sec-label{font-size:10px;letter-spacing:3.5px;text-transform:uppercase;color:var(--muted);font-weight:700;}
 .sec-desc{font-size:10px;color:var(--faint);letter-spacing:0.5px;flex-shrink:0;}
+@media(max-width:600px){.sec{flex-wrap:wrap;}.sec-desc{flex-basis:100%;flex-shrink:1;}}
 .sec-line{flex:1;height:1px;background:linear-gradient(90deg,var(--border-strong),transparent);}
 
 .hero-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:14px;margin-bottom:26px;}

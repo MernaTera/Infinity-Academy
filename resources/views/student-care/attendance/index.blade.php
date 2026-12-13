@@ -99,6 +99,7 @@
 .flash-error{background:rgba(220,38,38,0.06);border-color:rgba(220,38,38,0.2);color:var(--red);}
 
 @media(max-width:768px){.toggle-btn{padding:8px 10px;font-size:9px;}.att-row{gap:10px;}}
+@media(max-width:600px){.att-row{flex-wrap:wrap;padding:14px 16px;}.att-actions{width:100%;align-items:stretch !important;}.att-actions .toggle-wrap{width:100%;}.att-actions .toggle-btn{flex:1;}}
 @media(max-width:480px){.page-header{flex-direction:column;align-items:flex-start;}}
 </style>
 
@@ -331,7 +332,7 @@
                         if ($cur === 'Excused' && !$allowExcused) $cur = 'Present';
                         $used = $priorAbsences[$enrollment->enrollment_id] ?? 0;
                     @endphp
-                    <div style="display:flex;flex-direction:column;align-items:flex-end;">
+                    <div class="att-actions" style="display:flex;flex-direction:column;align-items:flex-end;">
                         <div class="toggle-wrap" data-enr="{{ $enrollment->enrollment_id }}">
                             <button type="button" class="toggle-btn present {{ $cur === 'Present' ? 'active' : '' }}" onclick="setAtt({{ $enrollment->enrollment_id }}, 'Present', this)">✓ Present</button>
                             <div class="toggle-divider"></div>

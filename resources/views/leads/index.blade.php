@@ -311,7 +311,7 @@
 
     <div class="table-card" id="mainTableCard">
         <div class="table-scroll">
-            <table>
+            <table class="rwd-sticky-first">
                 <thead>
                     <tr>
                         <th>Name &amp; Contact</th>
@@ -358,7 +358,7 @@
         </div>
         <div class="table-card">
             <div class="table-scroll">
-                <table>
+                <table class="rwd-sticky-first">
                     <thead>
                         <tr>
                             <th>Name &amp; Contact</th>

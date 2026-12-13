@@ -136,6 +136,7 @@
 
     <span class="sec-label">Detail View</span>
     <div class="tbl-card">
+        <div class="rwd-scroll">
         <table class="tbl">
             <thead>
                 <tr>
@@ -181,6 +182,7 @@
                 @endforeach
             </tbody>
         </table>
+        </div>
     </div>
     @endif
 
